@@ -396,7 +396,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
 <div id="help" class="help-pop" role="dialog" aria-live="polite" hidden><button class="close" id="closeHelp" type="button" aria-label="إغلاق">×</button><strong id="helpTitle"></strong><p id="helpText"></p><div id="helpActions"></div></div>
 <div id="toast" class="toast" role="status"></div>
 
-<dialog id="nameDialog"><form method="dialog" class="name-form"><span class="number">أهلًا بك</span><h2>كيف نناديك؟</h2><p>سنستخدم اسمك في رسالة الترحيب، ويُحفظ في سجل زوار الموقع.</p><input id="nameInput" maxlength="40" autocomplete="given-name" placeholder="اكتب اسمك هنا"><div class="dialog-actions"><button class="primary-button" id="saveName" value="save">ابدأ التعلّم <span aria-hidden="true">←</span></button><button class="secondary-button" value="skip">تخطي</button></div></form></dialog>
+<dialog id="nameDialog"><form method="dialog" class="name-form"><span class="number">أهلًا بك</span><h2>كيف نناديك؟</h2><p>سنستخدم اسمك في رسالة الترحيب، ويُحفظ في سجل زوار الموقع.</p><input id="nameInput" maxlength="40" autocomplete="given-name" placeholder="اكتب اسمك هنا" required><div class="dialog-actions"><button class="primary-button" id="saveName" value="save">ابدأ التعلّم <span aria-hidden="true">←</span></button></div></form></dialog>
 
 <script>
 'use strict';
@@ -2081,6 +2081,7 @@ const dialog = $('nameDialog');
 function greet(n){ $('greeting').textContent = n ? `مرحبًا ${n}، جاهز لاكتشاف دالة جديدة؟` : 'أهلًا بك في مساحة الرياضيات'; }
 greet(store.get('khutwa-name'));
 $('editName').addEventListener('click', () => { $('nameInput').value = store.get('khutwa-name')||''; dialog.showModal?.(); });
+dialog.addEventListener('cancel', e => { if (!store.get('khutwa-name')) e.preventDefault(); });
 dialog.addEventListener('close', () => {
   if (dialog.returnValue==='save') { const n = $('nameInput').value.trim().slice(0,40); if (n) { const old = store.get('khutwa-name'); store.set('khutwa-name', n); greet(n); if (n !== old) sendName(n); } }
   store.set('khutwa-asked','1');

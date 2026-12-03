@@ -381,6 +381,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
           <div class="preview" id="fPreview"></div>
           <label class="field-label second-label" for="gIn">الدالة الثانية <span>اختيارية · لعمليات الدوال والتقاطع</span></label>
           <div class="input-wrap g" id="gWrap"><span class="fx">g(x) =</span><input id="gIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="" placeholder="x + 2" aria-label="الدالة الثانية (اختيارية)" enterkeyhint="done"><button class="clear-x" type="button" data-clear="gIn" aria-label="مسح الدالة الثانية">×</button></div>
+          <div class="preview" id="gPreview"></div>
           <p class="error" id="err" role="alert" hidden></p>
           <div class="sub-title m-late"><span>أمثلة سريعة</span></div>
           <div class="chips m-late" id="examples"></div>
@@ -1553,7 +1554,7 @@ function analyze(){
   const fs = fIn.value.trim(), gs = gIn.value.trim();
   if (!fs) {
     state.f = state.g = state.A = null; state.op = '';
-    setError(''); $('fPreview').innerHTML = '';
+    setError(''); $('fPreview').innerHTML = ''; $('gPreview').innerHTML = '';
     $('graphEmpty').hidden = false; $('graphEmpty').textContent = state.mode==='draw' ? 'ارسم منحنى واحدًا على المحاور' : 'اكتب دالة لعرض رسمها';
     $('opsCard').hidden = true; $('fnType').hidden = true;
     $('results').innerHTML = emptyHTML('↗','اكتب دالة أو اختر شكلًا','سيتغير الرسم والشرح مع المحتوى الذي تختاره.');
@@ -1564,7 +1565,7 @@ function analyze(){
   catch (e) {
     setError(e.user ? (which==='g' ? 'الدالة الثانية: ' : '') + e.message : 'تعذّر تحليل الدالة.', which);
     if (which==='f') {
-      state.f = null; state.A = null; $('fPreview').innerHTML = '';
+      state.f = null; state.A = null; $('fPreview').innerHTML = ''; $('gPreview').innerHTML = '';
       $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'أصلح صيغة الدالة ليظهر الرسم والشرح';
       $('results').innerHTML = emptyHTML('✎','راجع كتابة الدالة','لن تظهر نتائج قديمة بعد تغيير الصيغة.');
       $('opsCard').hidden = true; $('fnType').hidden = true; updateLegend(); draw(); return;
@@ -1574,7 +1575,7 @@ function analyze(){
   if (which!=='g' || !$('err').textContent.startsWith('الدالة الثانية')) setError('');
   state.f = f; state.g = g;
   if (!g) state.op = '';
-  $('fPreview').innerHTML = `تُقرأ: ${M((state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(f))}` + (g ? `<br>${M('g(x) = '+pretty(g))}` : '');
+  $('fPreview').innerHTML = `تُقرأ: ${M((state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(f))}`; $('gPreview').innerHTML = g ? `تُقرأ: ${M('g(x) = '+pretty(g))}` : '';
   const ast = opAst(f, g, state.op);
   state.A = analyzeAst(ast, opExtra(f, g, state.op));
   state.Af = state.op ? analyzeAst(f) : state.A;
@@ -1788,7 +1789,7 @@ function finishHand(){
     analyze();
   } else {
     state.mode = 'handRelation'; state.generated = true;
-    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'f(x) ='; fIn.placeholder = 'علاقة مرسومة يدويًا'; $('fPreview').innerHTML = 'علاقة مرسومة يدويًا (ليست دالة)';
+    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'f(x) ='; fIn.placeholder = 'علاقة مرسومة يدويًا'; $('fPreview').innerHTML = 'علاقة مرسومة يدويًا (ليست دالة)'; $('gPreview').innerHTML = '';
     $('graphEmpty').hidden = true; $('opsCard').hidden = true;
     renderRelation(); draw();
   }
@@ -2120,7 +2121,7 @@ function keypad(cmd){
 function prettyInput(inp){
   const wrap = inp.parentElement; let ov = wrap.querySelector('.in-pretty');
   if (!ov) { ov = document.createElement('div'); ov.className = 'in-pretty'; ov.setAttribute('aria-hidden','true'); wrap.appendChild(ov); }
-  const v = inp.value, hasRad = /√|sqrt|root\(/.test(v);
+  const v = inp.value, hasRad = /√|sqrt|root\(|\^/.test(v);
   if (!hasRad || document.activeElement===inp) { ov.hidden = true; inp.style.color = ''; return; }
   let t; try { t = pretty(parse(v)); } catch (e) { t = v.replace(/sqrt\(/g,'√('); }
   ov.innerHTML = radHTML(esc(t)); ov.style.left = inp.offsetLeft+'px'; ov.style.width = inp.offsetWidth+'px'; ov.hidden = false;
@@ -2203,6 +2204,7 @@ $('shapeList').addEventListener('click', e => {
   document.querySelectorAll('.shape-button').forEach(x => x.setAttribute('aria-pressed', String(state.shapes.includes(+x.dataset.shape))));
   if (!state.shapes.length) { toEquation(true); analyze(); return; }
   fIn.value = ''; fIn.placeholder = state.shapes.map(j => SHAPES[j].name).join(' + ');
+  $('gPreview').innerHTML = '';
   $('fPreview').innerHTML = 'شكل هندسي: ' + state.shapes.map(j => SHAPES[j].name + (SHAPES[j].eq && !/الحدود/.test(SHAPES[j].eq) ? ' ' + M(SHAPES[j].eq) : '')).join('، ');
   renderRelation(); draw();
 });

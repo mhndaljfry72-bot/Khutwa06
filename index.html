@@ -1997,19 +1997,33 @@ function markersAll(){
 function plot(f, color, width, dash=[], alpha=1, arrows=false){
   const w = W(), h = Hh(), step = .6, segs = []; let seg = null;
   ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  let pen = false, prev = null;
+  let pen = false, prev = null, prevX = null, badX = null;
+  const clampY = py => Math.max(-4*h, Math.min(5*h, py));
+  // near the edge of the domain (e.g. ln(x) as x → 0⁺) follow the curve closer to the boundary,
+  // so a branch that runs off to ±∞ reaches the edge of the picture
+  const approach = (good, bad) => {
+    let a = good, b = bad;
+    for (let k=0;k<50;k++){ const m = (a+b)/2; if (Number.isFinite(f(m))) a = m; else b = m; }
+    const out = [];
+    for (let k=1;k<=46;k++){ const x = a + (good-a)*Math.pow(2,-k*0.75), y = f(x); if (!Number.isFinite(y)) break; const py = sy(y); out.push([sx(x), clampY(py)]); if (py < -h || py > 2*h) break; }
+    return out;   // ordered from near `good` toward the boundary
+  };
+  const add = (X, Y) => { if (!pen) { ctx.moveTo(X,Y); pen = true; if (arrows) segs.push(seg = []); } else ctx.lineTo(X,Y); if (arrows) seg.push([X,Y]); };
   for (let px=-2; px<=w+2; px+=step){
-    const y = f(wx(px));
-    if (!Number.isFinite(y)) { pen = false; prev = null; continue; }
+    const x = wx(px), y = f(x);
+    if (!Number.isFinite(y)) {
+      if (pen && prevX !== null) { for (const [X,Y] of approach(prevX, x)) add(X,Y); }
+      pen = false; prev = null; prevX = null; badX = x; continue;
+    }
     const py = sy(y);
     if (prev !== null && Math.abs(py-prev) > h*.5) {
       const ym = f(wx(px-step/2)), pym = sy(ym);
       if (!Number.isFinite(ym) || pym < Math.min(py,prev)-2 || pym > Math.max(py,prev)+2) pen = false;
     }
-    const cy = Math.max(-4*h, Math.min(5*h, py));
-    if (!pen) { ctx.moveTo(px,cy); pen = true; if (arrows) segs.push(seg = []); } else ctx.lineTo(px,cy);
-    if (arrows) seg.push([px,cy]);
-    prev = py;
+    if (!pen && badX !== null && prev === null) { const pts = approach(x, badX).reverse(); for (const [X,Y] of pts) add(X,Y); }
+    badX = null;
+    add(px, clampY(py));
+    prev = py; prevX = x;
   }
   ctx.stroke(); ctx.restore();
   if (arrows) curveArrows(segs, color, w, h);

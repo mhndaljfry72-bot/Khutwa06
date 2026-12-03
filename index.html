@@ -2323,7 +2323,11 @@ resize(); resetView(); analyze();
 if (fromHash) fitAfter();
 route();
 if (!store.get('khutwa-name') && !store.get('khutwa-asked') && typeof dialog.showModal==='function') setTimeout(() => dialog.showModal(), 400);
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(r => r.update()).catch(() => {});
+}
 window.khutwa = {parse, analyzeAst, exprText, pretty, fmt, domainOf, solveZero, toPoly};
 })();
 </script>

@@ -166,6 +166,10 @@ h1 em{font-style:normal;color:var(--green)}
 .keypad .acc{color:var(--orange)}
 .keypad .danger{color:var(--danger);font-size:13px}
 .keypad sup{color:var(--orange)}
+.keypad .radk{font-size:17px}
+.keypad .radk .rad-in{min-width:.7em;color:var(--muted)}
+.graph-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.graph-actions button{flex:1 1 auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .primary-button,.secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border-radius:12px;font-weight:600;font-size:14px;transition:.15s}
 .primary-button{border:0;background:var(--green);color:var(--on-green)}
@@ -395,7 +399,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
               <button type="button" data-ins="x">x</button><button type="button" data-ins="^2">x<sup>2</sup></button><button type="button" data-ins="^">a<sup>□</sup></button><button type="button" data-ins="(">(</button><button type="button" data-ins=")">)</button><button type="button" class="danger" data-ins="⌫" aria-label="حذف">⌫</button>
             </div>
             <div class="key-row">
-              <button type="button" data-ins="7">7</button><button type="button" data-ins="8">8</button><button type="button" data-ins="9">9</button><button type="button" class="acc" data-ins="/">÷</button><button type="button" data-ins="√()">√</button><button type="button" class="fnk" data-ins="root(3,)">ⁿ√</button>
+              <button type="button" data-ins="7">7</button><button type="button" data-ins="8">8</button><button type="button" data-ins="9">9</button><button type="button" class="acc" data-ins="/">÷</button><button type="button" class="radk" data-ins="√()" data-rad="√(□)" aria-label="جذر تربيعي">√</button><button type="button" class="radk" data-ins="root(3,)" data-rad="ⁿ√(□)" aria-label="جذر نوني">ⁿ√</button>
             </div>
             <div class="key-row">
               <button type="button" data-ins="4">4</button><button type="button" data-ins="5">5</button><button type="button" data-ins="6">6</button><button type="button" class="acc" data-ins="*">×</button><button type="button" data-ins="abs()">|a|</button><button type="button" data-ins="π">π</button>
@@ -410,7 +414,6 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
               <button type="button" class="fnk" data-ins="sin()">sin</button><button type="button" class="fnk" data-ins="cos()">cos</button><button type="button" class="fnk" data-ins="tan()">tan</button><button type="button" data-ins="←" aria-label="تحريك المؤشر يسارًا">←</button><button type="button" data-ins="→" aria-label="تحريك المؤشر يمينًا">→</button><button type="button" class="danger" data-ins="clear">مسح</button>
             </div>
           </div>
-          <div class="actions"><button id="drawBtn" class="primary-button" type="button">ارسم بيدك <span aria-hidden="true">✎</span></button><button id="backBtn" class="secondary-button" type="button" hidden>اكتب دالة جديدة</button></div>
         </div>
       </div>
     </div>
@@ -431,6 +434,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
       <div class="graph-meta"><div class="legend" id="legend"></div><span class="graph-hint" id="graphHint">اسحب لتحريك المحاور · عجلة الفأرة أو إصبعان للتقريب · مرّر المؤشر لقراءة النقاط</span></div>
       <div class="graph-box" data-help="graph"><canvas id="graph" dir="ltr" role="img" aria-label="رسم الدالة على المحورين السيني والصادي"></canvas><div class="graph-empty" id="graphEmpty" hidden>اكتب دالة صالحة لعرض رسمها</div><div class="coord" id="coord" hidden></div></div>
       <div class="graph-footer"><span id="graphStatus">المحور الأفقي: x · المحور الرأسي: y</span><span class="live"><span class="dot"></span>مباشر</span></div>
+      <div class="graph-actions"><button id="drawBtn" class="primary-button" type="button">ارسم بيدك <span aria-hidden="true">✎</span></button><button id="finishDraw" class="primary-button" type="button" hidden>انتهيت ✓</button><button id="undoStroke" class="secondary-button" type="button" hidden>تراجع ↶</button><button id="backBtn" class="secondary-button" type="button" hidden>اكتب دالة جديدة</button></div>
     </div>
 
     <!-- 03 results -->
@@ -486,7 +490,7 @@ function radHTML(h){
   while (i < h.length) {
     const k = h.indexOf('√', i);
     if (k < 0) { out += h.slice(i); break; }
-    let j = k; while (j > i && /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(h[j-1])) j--;
+    let j = k; while (j > i && /[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]/.test(h[j-1])) j--;
     out += h.slice(i, j);
     const idx = h.slice(j, k);
     let inner, end;
@@ -1761,9 +1765,12 @@ function fitPoly(pts, deg){
 const niceCoef = v => { let r = Math.round(v*100)/100; if (Math.abs(r)>=0.5 && Math.abs(r-Math.round(r))<0.06) r = Math.round(r); return Math.abs(r)<0.005 ? 0 : r; };
 function polyInput(p){ let out=''; for (let i=p.length-1;i>=0;i--){ const c=p[i]; if (!c) continue; const a=Math.abs(c); const term = i===0 ? String(a) : (a===1?'':a)+'x'+(i>1?'^'+i:''); out += out ? (c<0?' - ':' + ')+term : (c<0?'-':'')+term; } return out || '0'; }
 function finishHand(){
-  const path = state.freehand; state.freehand = null;
-  if (!path || path.length < 5) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحنى أطول على المحاور'; draw(); return; }
-  state.drawings = [path];
+  const strokes = state.drawings.filter(s => s.length > 1);
+  const path = strokes.flat();
+  if (path.length < 5) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحنى أطول على المحاور'; draw(); return; }
+  state.drawings = strokes; state.freehand = null; canvas.classList.remove('drawing');
+  $('finishDraw').hidden = true; $('undoStroke').hidden = true;
+  const xs = path.map(q => q[0]); state.fitRange = [Math.min(...xs), Math.max(...xs)];
   if (verticalTest(state.drawings)) {
     const fits = [1,2,3].map(d => fitPoly(path,d)).filter(Boolean);
     const best = Math.min(...fits.map(f=>f.rmse)), yr = Math.max(...path.map(p=>p[1]))-Math.min(...path.map(p=>p[1]));
@@ -1857,7 +1864,7 @@ function draw(){
     for (const O of A.asym.O) { ctx.moveTo(0,sy(O.m*xmin+O.b)); ctx.lineTo(w,sy(O.m*xmax+O.b)); }
     ctx.stroke(); ctx.restore();
     if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3); }
-    else { plot(A.f, C.f, 3); if (state.g) plot(fnOf(state.g), C.g, 2.4); }
+    else { plot(state.mode==='handFit' && state.fitRange ? inRange(A.f) : A.f, C.f, 3); if (state.g) plot(fnOf(state.g), C.g, 2.4); }
     if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5]);
     if (state.mode==='handFit') state.drawings.forEach(p => drawPath(p, C.f, .35));
     // markers
@@ -1865,7 +1872,7 @@ function draw(){
     for (const m of mk) dot(m.x, m.y, m.color, m.hollow);
   } else if (state.mode==='shapes') {
     state.shapes.forEach(i => { const s = SHAPES[i], pts = closed(s); if (pts.length===1) dot(0,0,C.f); else { drawPath(pts, C.f, 1, true); } });
-  } else if (state.mode==='handRelation') state.drawings.forEach(p => drawPath(p, C.f));
+  } else if (state.mode==='handRelation' || state.mode==='draw') state.drawings.forEach(p => drawPath(p, C.f));
   if (keyMode) drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax);
   if (state.freehand) drawPath(state.freehand, C.f);
   if (state.tracer && state.A && (state.mode==='equation'||state.mode==='handFit')) drawTracer();
@@ -1922,9 +1929,15 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
   }
 }
 function fmtTick(v, step){ const d = Math.max(0, -Math.floor(Math.log10(step)+1e-9)); const s = Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v) ? v.toExponential(0) : v.toFixed(Math.min(d,6)); return s.replace(/^-/,'−'); }
+function inRange(f){ const [a,b] = state.fitRange, pad = (b-a)*.02; return x => (x < a-pad || x > b+pad) ? NaN : f(x); }
 function markers(){
   const A = state.A, out = [];
   if (!A) return out;
+  if (state.mode==='handFit' && state.fitRange) { const [a,b] = state.fitRange, pad = (b-a)*.02; return markersAll().filter(m => m.x >= a-pad && m.x <= b+pad); }
+  return markersAll();
+}
+function markersAll(){
+  const A = state.A, out = [];
   if (!A.solve.all) for (const r of A.solve.roots) out.push({x:r.v,y:0,color:C.f,label:'جذر'});
   if (A.yint!==null) out.push({x:0,y:A.yint,color:C.gold,label:'مقطع y'});
   if (A.deriv) for (const e of A.deriv.extrema) out.push({x:e.x,y:e.y,color:C.res,label:e.kind==='max'?'قيمة عظمى':'قيمة صغرى'});
@@ -2023,7 +2036,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function endPointer(e){
   const had = pointers.has(e.pointerId); pointers.delete(e.pointerId);
-  if (state.mode==='draw') { if (had && e.type==='pointerup') finishHand(); else { state.freehand = null; draw(); } return; }
+  if (state.mode==='draw') { if (had && e.type==='pointerup' && state.freehand && state.freehand.length > 1) state.drawings.push(state.freehand); state.freehand = null; syncDrawBtns(); draw(); return; }
   if (e.type==='pointerup' && downAt && !downAt.moved && performance.now()-downAt.t < 400 && e.pointerType!=='mouse' && state.A) { state.tracer = {px:pos(e).x}; draw(); }
   pinch = null;
   if (pointers.size===1) { panLast = [...pointers.values()][0]; if (downAt) downAt.moved = true; } else { panLast = null; downAt = null; }
@@ -2097,6 +2110,7 @@ function keypad(cmd){
   try { inp.setSelectionRange(s,s); } catch {}
   scheduleAnalyze();
 }
+document.querySelectorAll('[data-rad]').forEach(b => { b.innerHTML = radHTML(esc(b.dataset.rad)); });
 document.querySelectorAll('[data-ins]').forEach(b => {
   b.addEventListener('pointerdown', e => e.preventDefault());
   b.addEventListener('click', () => keypad(b.dataset.ins));
@@ -2110,7 +2124,8 @@ $('hintPill').addEventListener('click', () => useExpr('x^2 - 4'));
 
 function toEquation(clearInputs){
   const wasOther = state.mode!=='equation';
-  state.mode = 'equation'; state.drawings = []; state.freehand = null; state.shapes = []; state.generated = false;
+  state.mode = 'equation'; state.drawings = []; state.freehand = null; state.shapes = []; state.generated = false; state.fitRange = null;
+  $('finishDraw').hidden = true; $('undoStroke').hidden = true;
   $('fPrefix').textContent = 'f(x) ='; fIn.placeholder = '';
   canvas.classList.remove('drawing');
   $('drawBtn').hidden = false; $('drawBtn').innerHTML = 'ارسم بيدك <span aria-hidden="true">✎</span>'; $('backBtn').hidden = true;
@@ -2123,13 +2138,16 @@ $('backBtn').addEventListener('click', () => { toEquation(true); resetView(); an
 $('drawBtn').addEventListener('click', () => {
   toEquation(true); state.mode = 'draw'; canvas.classList.add('drawing');
   $('drawBtn').hidden = true; $('backBtn').hidden = false;
-  $('graphHint').textContent = 'ارسم منحنى واحدًا بيدك؛ ستظهر معادلته التقريبية فور رفع إصبعك';
-  $('results').innerHTML = emptyHTML('✎','ارسم منحنى واحدًا','إن اجتاز اختبار الخط الرأسي سأقدّر معادلته (خطية أو تربيعية أو تكعيبية)، وإلا سأعامله كعلاقة.');
+  $('graphHint').textContent = 'ارسم بحرية بعدة خطوط كما تريد، ثم اضغط «انتهيت ✓» لتظهر المعادلة';
+  $('results').innerHTML = emptyHTML('✎','ارسم منحناك ثم اضغط «انتهيت»','ارسم على مهلك وبأكثر من خط، وتراجع عن آخر خط إن أخطأت. عند الضغط على «انتهيت ✓»: إن اجتاز الرسم اختبار الخط الرأسي سأقدّر معادلته (خطية أو تربيعية أو تكعيبية) في الجزء الذي رسمته فقط، وإلا سأعامله كعلاقة.');
   $('fnType').hidden = true; $('opsCard').hidden = true;
   state.A = null; state.f = null; state.g = null; resetView(); updateLegend();
-  $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحنى واحدًا على المحاور';
+  $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحناك على المحاور'; syncDrawBtns(); $('graphStatus').textContent = 'وضع الرسم الحر · ارسم ثم اضغط «انتهيت ✓»';
   canvas.scrollIntoView({behavior:'smooth', block:'center'});
 });
+function syncDrawBtns(){ const on = state.mode==='draw', n = state.drawings.length; $('finishDraw').hidden = !on; $('finishDraw').disabled = !n; $('undoStroke').hidden = !on || !n; }
+$('finishDraw').addEventListener('click', () => { if (state.mode==='draw') finishHand(); });
+$('undoStroke').addEventListener('click', () => { if (state.mode!=='draw') return; state.drawings.pop(); syncDrawBtns(); if (!state.drawings.length) $('graphEmpty').hidden = false; draw(); });
 $('clearDrawing').addEventListener('click', () => { toEquation(true); resetView(); analyze(); });
 
 /* choices */

@@ -144,7 +144,7 @@ h1 em{font-style:normal;color:var(--green)}
 .graph-card.g-full .graph-box{flex:1 1 auto;min-height:0;max-height:min(125vw,100%)}
 .graph-card.g-full .graph-actions{margin-top:auto;padding-top:10px}
 .graph-card.g-full .graph-meta,.graph-card.g-full .graph-footer{display:none}
-.graph-card.draw-full .params,.graph-card.draw-full #animBtn,.graph-card.draw-full #fullBtn,.graph-card.draw-full #numsBtn,.graph-card.draw-full #derivBtn,.graph-card.draw-full #pngBtn{display:none}
+.graph-card.draw-full .params,.graph-card.draw-full #animBtn,.graph-card.draw-full #fullBtn,.graph-card.draw-full #derivBtn{display:none}
 body.no-scroll{overflow:hidden}
 .fx{padding:0 4px 0 14px;color:var(--orange);font-weight:600;font-size:16px;white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-style:italic}
 .input-wrap.g .fx{color:#5f8a57}
@@ -187,7 +187,19 @@ body.no-scroll{overflow:hidden}
 .secondary-button:hover{border-color:var(--green);color:var(--green)}
 
 /* ---------- graph ---------- */
-.graph-tools{display:flex;gap:6px;flex-wrap:wrap}
+.graph-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.graph-tools .tb-main{gap:6px;font-weight:600;white-space:nowrap}
+.graph-tools .icon-btn{display:inline-flex;align-items:center;justify-content:center}
+.graph-tools [aria-pressed=true]{border-color:var(--green);color:var(--green);background:var(--green-soft)}
+.more-wrap{position:relative;display:flex}
+#moreBtn{font-size:20px;line-height:1;min-width:44px}
+.more-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:230px;padding:6px;border:1px solid var(--line-2);border-radius:14px;background:var(--card);box-shadow:0 18px 44px #0004;display:grid;gap:2px}
+.more-menu[hidden]{display:none}
+.more-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:14px;text-align:right}
+.more-menu button:hover{background:var(--green-soft)}
+.more-menu button i{font-style:normal;display:inline-grid;place-items:center;min-width:34px;height:28px;border:1px solid var(--line);border-radius:8px;font-size:13px;direction:ltr}
+.more-menu button[aria-pressed=true]{color:var(--green)}
+.more-menu button[aria-pressed=true] i{border-color:var(--green);background:var(--green-soft)}
 .params{display:grid;gap:8px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card-2)}
 .params[hidden]{display:none}
 .params .p-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
@@ -206,7 +218,7 @@ body.no-scroll{overflow:hidden}
 .anim-cap .cap-btns{display:flex;gap:6px;width:100%;justify-content:flex-start;padding-top:4px;border-top:1px solid var(--line)}
 .anim-cap .cap-btns [data-a=next]{margin-inline-start:auto}
 .graph-card.anim-on #drawBtn{display:none}
-.anim-cap button{flex:none;min-width:34px;min-height:32px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:8px;font-size:12px;padding:3px 9px}
+.anim-cap button{flex:none;min-width:40px;min-height:38px;font-weight:600;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:10px;font-size:14px;padding:4px 12px}
 .anim-cap .dots{display:flex;gap:4px;margin-top:4px}.anim-cap .dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}.anim-cap .dots i.on{background:var(--green)}
 .graph-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
@@ -333,9 +345,9 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
   .input-card,.graph-card,.results-card,.ops-card{padding:16px}
   .graph-box{min-height:min(78vw,420px)}
   .graph-hint{display:none}
-  .section-heading .graph-tools{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;width:100%}
-  .graph-tools .icon-btn{min-width:0;width:100%;height:36px;padding:0;font-size:13px}
-  .graph-tools .icon-btn .lbl{display:none}
+  .section-heading .graph-tools{display:grid;grid-template-columns:1.2fr 1.6fr .8fr .8fr;gap:6px;width:100%}
+  .graph-tools .icon-btn{min-width:0;width:100%;height:40px;padding:0 6px;font-size:14px}
+  .more-wrap #moreBtn{width:100%}
   .graph-tools .lbl{display:none}
   .op-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
   .results{grid-template-columns:minmax(0,1fr)}
@@ -455,15 +467,20 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
     <div class="graph-card card">
       <div class="section-heading"><div><span class="number">02</span><h2>الرسم البياني</h2><button class="help-btn" type="button" data-help="graph" aria-label="مساعدة">؟</button></div>
         <div class="graph-tools">
-          <button id="derivBtn" class="icon-btn" type="button" dir="ltr" aria-pressed="false" title="إظهار منحنى المشتقة f′">f′</button>
-          <button id="animBtn" class="icon-btn" type="button" title="شرح متحرك نقطة بنقطة">▶︎ <span class="lbl">اشرح</span></button>
-          <button id="fullBtn" class="icon-btn" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
-          <button id="numsBtn" class="icon-btn" type="button" aria-pressed="false" title="إظهار كل الأرقام على المحاور" aria-label="إظهار كل الأرقام على المحاور">123</button>
-          <button id="zoomIn" class="icon-btn" type="button" title="تكبير" aria-label="تكبير">+</button>
-          <button id="zoomOut" class="icon-btn" type="button" title="تصغير" aria-label="تصغير">−</button>
-          <button id="fitBtn" class="icon-btn" type="button" title="ملاءمة الرسم مع النقاط المهمة">⤢ <span class="lbl">ملاءمة</span></button>
-          <button id="resetBtn" class="icon-btn" type="button" title="إعادة المحاور إلى مركزها ومقياسها الأصلي">↺ <span class="lbl">إعادة</span></button>
-          <button id="pngBtn" class="icon-btn" type="button" title="حفظ الرسم صورة PNG" aria-label="حفظ صورة">⤓</button>
+          <button id="animBtn" class="icon-btn tb-main" type="button" title="شرح متحرك نقطة بنقطة">▶︎ <span class="tl">اشرح</span></button>
+          <button id="fullBtn" class="icon-btn tb-main" type="button" title="ملء الشاشة">⛶ <span class="tl">شاشة كاملة</span></button>
+          <button id="derivBtn" class="icon-btn" type="button" aria-pressed="false" title="إظهار منحنى المشتقة f′"><span dir="ltr">f′</span></button>
+          <div class="more-wrap">
+            <button id="moreBtn" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" title="أدوات أخرى" aria-label="أدوات أخرى">⋯</button>
+            <div class="more-menu" id="moreMenu" role="menu" hidden>
+              <button id="zoomIn" type="button" role="menuitem"><i>+</i>تكبير</button>
+              <button id="zoomOut" type="button" role="menuitem"><i>−</i>تصغير</button>
+              <button id="fitBtn" type="button" role="menuitem"><i>⤢</i>ملاءمة الرسم</button>
+              <button id="resetBtn" type="button" role="menuitem"><i>↺</i>إعادة المحاور</button>
+              <button id="numsBtn" type="button" role="menuitem" aria-pressed="false"><i>123</i>كل الأرقام على المحاور</button>
+              <button id="pngBtn" type="button" role="menuitem"><i>⤓</i>حفظ الرسم صورة</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="graph-meta"><div class="legend" id="legend"></div><span class="graph-hint" id="graphHint">اسحب لتحريك المحاور · عجلة الفأرة أو إصبعان للتقريب · مرّر المؤشر لقراءة النقاط</span></div>
@@ -2161,6 +2178,12 @@ function fitView(){
   state.view = {scale:Math.max(1e-3,Math.min(200,sc)), cx:(x0+x1)/2, cy:(y0+y1)/2}; draw();
 }
 $('fitBtn').addEventListener('click', fitView);
+const moreMenu = $('moreMenu'), moreBtn = $('moreBtn');
+const setMore = on => { moreMenu.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)); };
+moreBtn.addEventListener('click', e => { e.stopPropagation(); setMore(moreMenu.hidden); });
+moreMenu.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => setMore(false), 120); });
+document.addEventListener('click', e => { if (!moreMenu.hidden && !e.target.closest('.more-wrap')) setMore(false); });
+document.addEventListener('keydown', e => { if (e.key==='Escape') setMore(false); });
 $('numsBtn').addEventListener('click', e => { state.allNums = !state.allNums; e.currentTarget.setAttribute('aria-pressed', String(state.allNums)); draw(); });
 $('derivBtn').addEventListener('click', e => { state.showDeriv = !state.showDeriv; e.currentTarget.setAttribute('aria-pressed', String(state.showDeriv)); updateLegend(); draw(); });
 $('pngBtn').addEventListener('click', () => {
@@ -2334,8 +2357,8 @@ function renderCap(){
   const n = a.steps.length, dots = n <= 14 ? `<div class="dots">${a.steps.map((_,j) => `<i class="${j<=a.i?'on':''}"></i>`).join('')}</div>` : `<div class="dots"><small>${a.i+1} / ${n}</small></div>`;
   $('animCap').hidden = false;
   $('animCap').innerHTML = `<span class="n">${a.i+1}</span><div class="t">${s.t}${dots}</div><div class="cap-btns">` +
-    (a.i>0 ? `<button type="button" data-a="prev" aria-label="السابق">‹</button>` : '') +
-    (last ? `<button type="button" data-a="again">↻ إعادة</button>` : `<button type="button" data-a="pause">${a.paused?'▶︎':'❚❚'}</button><button type="button" data-a="next">التالي ›</button>`) +
+    (a.i>0 ? `<button type="button" data-a="prev">→ السابق</button>` : '') +
+    (last ? `<button type="button" data-a="again">↻ إعادة</button>` : `<button type="button" data-a="pause">${a.paused?'▶︎':'❚❚'}</button><button type="button" data-a="next">التالي ←</button>`) +
     `<button type="button" data-a="stop" aria-label="إغلاق الشرح">✕</button></div>`;
 }
 function goStep(i){

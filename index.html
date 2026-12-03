@@ -1688,7 +1688,7 @@ function finishHand(){
     analyze();
   } else {
     state.mode = 'handRelation'; state.generated = true;
-    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'العلاقة:'; fIn.placeholder = 'علاقة مرسومة يدويًا'; $('fPreview').innerHTML = 'علاقة مرسومة يدويًا (ليست دالة)';
+    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'f(x) ='; fIn.placeholder = 'علاقة مرسومة يدويًا'; $('fPreview').innerHTML = 'علاقة مرسومة يدويًا (ليست دالة)';
     $('graphEmpty').hidden = true; $('opsCard').hidden = true;
     renderRelation(); draw();
   }
@@ -2010,7 +2010,7 @@ $('opButtons').addEventListener('click', e => {
 $('shapeList').innerHTML = SHAPES.map((s,i) => `<button type="button" class="shape-button" data-shape="${i}" aria-pressed="false"><span aria-hidden="true">${s.icon}</span>${s.name}</button>`).join('');
 $('shapeList').addEventListener('click', e => {
   const b = e.target.closest('[data-shape]'); if (!b) return; const i = +b.dataset.shape;
-  if (state.mode!=='shapes') { toEquation(true); state.mode = 'shapes'; state.shapes = []; resetView(); $('opsCard').hidden = true; $('fPrefix').textContent = 'العلاقة:'; $('backBtn').hidden = false; $('graphEmpty').hidden = true; state.A = null; }
+  if (state.mode!=='shapes') { toEquation(true); state.mode = 'shapes'; state.shapes = []; resetView(); $('opsCard').hidden = true; $('fPrefix').textContent = 'f(x) ='; $('backBtn').hidden = false; $('graphEmpty').hidden = true; state.A = null; }
   if (state.multi) { const k = state.shapes.indexOf(i); k>=0 ? state.shapes.splice(k,1) : state.shapes.push(i); } else state.shapes = state.shapes[0]===i && state.shapes.length===1 ? [] : [i];
   document.querySelectorAll('.shape-button').forEach(x => x.setAttribute('aria-pressed', String(state.shapes.includes(+x.dataset.shape))));
   if (!state.shapes.length) { toEquation(true); analyze(); return; }

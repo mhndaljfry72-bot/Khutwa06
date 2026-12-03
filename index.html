@@ -67,6 +67,35 @@ button{cursor:pointer}
 .student{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
 .student #greeting{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+.view[hidden]{display:none!important}
+a.primary-button,a.secondary-button{text-decoration:none}
+#labView>.back-link{margin:20px 0 0}
+.home{padding:30px 0 10px}
+.home-head{max-width:720px;margin-bottom:22px}
+.home-sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.course-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.course-card{display:flex;flex-direction:column;gap:10px;padding:22px 20px;text-align:start;color:var(--ink);text-decoration:none;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;position:relative;overflow:hidden}
+.course-card:hover,.course-card:focus-visible{transform:translateY(-3px);border-color:var(--green)}
+.course-card .cn{display:grid;place-items:center;width:54px;height:54px;border-radius:16px 16px 16px 5px;background:var(--green);color:var(--on-green);font-size:26px;font-weight:700}
+.course-card b{font-size:21px}
+.course-card small{color:var(--muted);font-size:13px;line-height:1.6}
+.course-card .tag{align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:99px;background:var(--green-soft);color:var(--green);font-weight:600}
+.course-card.last::after{content:'آخر مقرر فتحته';position:absolute;top:14px;inset-inline-end:14px;font-size:10.5px;color:var(--orange);font-weight:600}
+.lab-card{display:flex;align-items:center;gap:16px;margin-top:16px;padding:18px 20px;color:var(--ink);text-decoration:none;transition:border-color .15s}
+.lab-card:hover{border-color:var(--green)}
+.lab-card .lab-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--green-soft);color:var(--green);flex:none}
+.lab-card b{display:block;font-size:17px}.lab-card small{color:var(--muted);font-size:13px}
+.lab-card .go{margin-inline-start:auto;font-size:20px;color:var(--green)}
+.course{padding:24px 0 10px}
+.back-link{display:inline-block;color:var(--green);font-size:14px;text-decoration:none;margin-bottom:14px;font-weight:600}
+.course-hero{display:flex;align-items:center;gap:18px;padding:22px}
+.course-hero h1{margin:0}.course-hero p{margin:4px 0 0;color:var(--muted)}
+.course-num{display:grid;place-items:center;width:64px;height:64px;border-radius:18px 18px 18px 6px;background:var(--green);color:var(--on-green);font-size:30px;font-weight:700;flex:none}
+.course-body{margin-top:16px;padding:28px 22px}
+.soon{text-align:center;max-width:520px;margin:auto;padding:10px 0}
+.soon .big{font-size:38px}
+.soon h2{margin:8px 0 6px}.soon p{color:var(--muted);margin:0 0 18px}
+.soon .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .by-m{display:none}#editName .ic{display:none}
 .text-button{border:0;background:none;color:var(--green);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:4px;white-space:nowrap}
 .icon-btn{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;grid-auto-flow:column;transition:background .15s,border-color .15s}
@@ -250,6 +279,11 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
 }
 @media (max-width:760px){
   .input-grid{display:flex;flex-direction:column;gap:0}
+  .course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .course-card{padding:18px 16px}
+  .course-card b{font-size:18px}
+  .course-card small{display:none}
+  .home{padding:20px 0 6px}
   .col-a,.col-b{display:contents}
   .input-grid>*,.col-a>*,.col-b>*{order:1}
   .keypad{order:2;margin-top:14px}
@@ -285,7 +319,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand-wrap"><a class="brand" href="#" aria-label="خُطوة، الصفحة الرئيسية"><span class="brand-mark">خ</span><span>خُطوة<small>مختبر الدوال</small><span class="by-m">إعداد: <b>مهند الجعفري</b></span></span></a><span class="author">إعداد: <strong>مهند الجعفري</strong></span></div>
+  <div class="brand-wrap"><a class="brand" href="#home" aria-label="خُطوة، الصفحة الرئيسية"><span class="brand-mark">خ</span><span>خُطوة<small>رياضة 1 · 2 · 3 · 4</small><span class="by-m">إعداد: <b>مهند الجعفري</b></span></span></a><span class="author">إعداد: <strong>مهند الجعفري</strong></span></div>
   <div class="top-actions">
     <div class="student"><span class="dot"></span><span id="greeting">أهلًا بك في مساحة الرياضيات</span><button id="editName" class="text-button" type="button" aria-label="تغيير الاسم" title="تغيير الاسم"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="t">تغيير الاسم</span></button></div>
     <button id="shareBtn" class="icon-btn" type="button" title="نسخ رابط يحفظ الدالتين الحاليتين"><span aria-hidden="true">⇪</span><span class="lbl">مشاركة</span></button>
@@ -294,6 +328,24 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
 </header>
 
 <main>
+  <section id="homeView" class="view home" hidden>
+    <div class="home-head">
+      <div class="eyebrow"><span class="dot"></span> جامعة طرابلس · مقررات الرياضيات</div>
+      <h1 id="homeTitle">اختر مقررك</h1>
+      <p class="home-sub">كل مقرر فيه شرح الدروس بالترتيب، وأمثلة محلولة خطوة بخطوة، وتمارين، مع مختبر تفاعلي للرسم والحل.</p>
+    </div>
+    <div class="course-grid" id="courseGrid"></div>
+    <a class="lab-card card" href="#lab"><span class="lab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 4v16h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 17c3-9 6-11 8-6s4 4 6-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span><b>مختبر الدوال</b><small>اكتب أي دالة وشاهد رسمها ونطاقها ومداها ومشتقتها خطوة بخطوة</small></span><span class="go" aria-hidden="true">←</span></a>
+  </section>
+
+  <section id="courseView" class="view course" hidden>
+    <a class="back-link" href="#home">→ كل المقررات</a>
+    <div class="course-hero card"><span class="course-num" id="courseNum">1</span><div><h1 id="courseTitle">رياضة 1</h1><p id="courseDesc"></p></div></div>
+    <div class="course-body card" id="courseBody"></div>
+  </section>
+
+  <div id="labView" class="view">
+  <a class="back-link" href="#home">→ كل المقررات</a>
   <section class="intro">
     <div>
       <div class="eyebrow"><span class="dot"></span> مساحة هادئة للتجربة والفهم</div>
@@ -403,6 +455,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
     </div>
     <button class="secondary-button" id="clearDrawing" type="button">مسح الرسم</button>
   </section>
+  </div>
 
   <footer><span>خُطوة · تعلّم بالمحاولة · إعداد مهند الجعفري</span><span>يعمل في المتصفح على الكمبيوتر والهاتف واللوحي، حتى دون اتصال</span></footer>
 </main>
@@ -2092,6 +2145,35 @@ function sendName(name){
   fd.append('q6_q6_textbox4', navigator.language || '');
   fetch('https://submit.jotform.com/submit/' + JOTFORM_ID, {method:'POST', mode:'no-cors', body:fd, keepalive:true}).catch(() => {});
 }
+const COURSES = [
+  {n:1, title:'رياضة 1', desc:'المقرر الأول في الرياضيات'},
+  {n:2, title:'رياضة 2', desc:'المقرر الثاني في الرياضيات'},
+  {n:3, title:'رياضة 3', desc:'المقرر الثالث في الرياضيات'},
+  {n:4, title:'رياضة 4', desc:'المقرر الرابع في الرياضيات'}
+];
+function renderHome(){
+  const nm = store.get('khutwa-name'), last = +store.get('khutwa-course');
+  $('homeTitle').textContent = nm ? `أهلًا ${nm}، اختر مقررك` : 'اختر مقررك';
+  $('courseGrid').innerHTML = COURSES.map(c => `<a class="course-card card${c.n===last?' last':''}" href="#math${c.n}"><span class="cn">${c.n}</span><b>${c.title}</b><small>${c.desc}</small><span class="tag">المحتوى قيد الإعداد</span></a>`).join('');
+}
+function renderCourse(n){
+  const c = COURSES[n-1]; store.set('khutwa-course', String(n));
+  $('courseNum').textContent = n; $('courseTitle').textContent = c.title; $('courseDesc').textContent = c.desc + ' · جامعة طرابلس';
+  $('courseBody').innerHTML = `<div class="soon"><div class="big" aria-hidden="true">📚</div><h2>نجهّز محتوى ${c.title}</h2><p>سيُضاف هنا شرح كامل لكل فصول ${c.title} ودروسه حسب مراجع جامعة طرابلس، مع أمثلة محلولة وتمارين.</p><div class="row"><a class="primary-button" href="#lab">افتح مختبر الدوال</a><a class="secondary-button" href="#home">مقرر آخر</a></div></div>`;
+}
+function route(){
+  const h = location.hash.slice(1);
+  let view = 'home';
+  if (h === 'lab' || /(^|&)f=/.test(h)) view = 'lab';
+  else if (/^math[1-4]$/.test(h)) view = 'course';
+  $('homeView').hidden = view!=='home'; $('courseView').hidden = view!=='course'; $('labView').hidden = view!=='lab';
+  $('shareBtn').hidden = view!=='lab';
+  if (view==='home') renderHome();
+  if (view==='course') renderCourse(+h.slice(4));
+  if (view==='lab') requestAnimationFrame(() => { try { resize(); } catch(e){} });
+  document.title = view==='lab' ? 'خُطوة | مختبر الدوال' : view==='course' ? `خُطوة | ${COURSES[+h.slice(4)-1].title}` : 'خُطوة | رياضيات جامعة طرابلس';
+}
+addEventListener('hashchange', () => { route(); scrollTo(0,0); });
 const dialog = $('nameDialog');
 function greet(n){ $('greeting').textContent = n ? `مرحبًا ${n}، جاهز لاكتشاف دالة جديدة؟` : 'أهلًا بك في مساحة الرياضيات'; }
 greet(store.get('khutwa-name'));
@@ -2100,6 +2182,7 @@ dialog.addEventListener('cancel', e => { if (!store.get('khutwa-name')) e.preven
 dialog.addEventListener('close', () => {
   if (dialog.returnValue==='save') { const n = $('nameInput').value.trim().slice(0,40); if (n) { const old = store.get('khutwa-name'); store.set('khutwa-name', n); greet(n); if (n !== old) sendName(n); } }
   store.set('khutwa-asked','1');
+  if (!$('labView').hidden && !/(^|&)f=/.test(location.hash.slice(1)) && location.hash!=='#lab') location.hash = '#home'; else if (!$('homeView').hidden) renderHome();
 });
 
 const HELP = {
@@ -2137,6 +2220,7 @@ new ResizeObserver(resize).observe(canvas);
 const fromHash = loadHash();
 resize(); resetView(); analyze();
 if (fromHash) fitAfter();
+route();
 if (!store.get('khutwa-name') && !store.get('khutwa-asked') && typeof dialog.showModal==='function') setTimeout(() => dialog.showModal(), 400);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
 window.khutwa = {parse, analyzeAst, exprText, pretty, fmt, domainOf, solveZero, toPoly};

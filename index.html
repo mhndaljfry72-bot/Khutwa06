@@ -1636,6 +1636,7 @@ function analyze(){
   $('graphEmpty').hidden = true;
   renderResults(); renderOps(); updateLegend(); draw();
   remember(fs);
+  const key = fs+'|'+gs+'|'+state.mode; if (state.lastFrameKey !== key) { state.lastFrameKey = key; if (!state.allNums) fitFrame(); }
 }
 
 /* =====================================================================
@@ -1895,12 +1896,17 @@ function draw(){
   ctx.stroke();
   // axes
   const ox = sx(0), oy = sy(0);
+  const keyMode = !state.allNums && !!state.A && (state.mode==='equation'||state.mode==='handFit');
+  const FR = keyMode ? frameRect(keyFrame()) : null;
+  state.frameR = FR;
   ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5; ctx.beginPath();
-  if (oy>=0 && oy<=h) { ctx.moveTo(0,oy); ctx.lineTo(w,oy); }
-  if (ox>=0 && ox<=w) { ctx.moveTo(ox,0); ctx.lineTo(ox,h); }
+  if (FR) { ctx.moveTo(FR.L,oy); ctx.lineTo(FR.R,oy); ctx.moveTo(ox,FR.T); ctx.lineTo(ox,FR.B); }
+  else {
+    if (oy>=0 && oy<=h) { ctx.moveTo(0,oy); ctx.lineTo(w,oy); }
+    if (ox>=0 && ox<=w) { ctx.moveTo(ox,0); ctx.lineTo(ox,h); }
+  }
   ctx.stroke();
   // labels
-  const keyMode = !state.allNums && !!state.A && (state.mode==='equation'||state.mode==='handFit');
   ctx.fillStyle = C.label; ctx.font = '11px "Alexandria", Tahoma, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   const ly = Math.min(h-16, Math.max(4, oy+5));
   const lx = Math.min(w-4, Math.max(28, ox-6));
@@ -1910,11 +1916,15 @@ function draw(){
     for (let y=Math.ceil(ymin/stepY)*stepY; y<=ymax; y+=stepY){ if (Math.abs(y) < stepY*1e-6) continue; ctx.fillText(fmtTick(y,stepY).replace('−','-'), lx, sy(y)); }
   }
   ctx.fillStyle = C.axis; ctx.font = 'italic 13px Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  if (oy>=0 && oy<=h) ctx.fillText('x', w-14, oy-4);
-  if (ox>=0 && ox<=w) { ctx.textBaseline = 'top'; ctx.fillText('y', ox+6, 4); }
+  if (FR) { ctx.textAlign = 'right'; ctx.fillText('x', FR.R-2, oy-8); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('y', ox+8, FR.T-2); }
+  else {
+    if (oy>=0 && oy<=h) ctx.fillText('x', w-14, oy-4);
+    if (ox>=0 && ox<=w) { ctx.textBaseline = 'top'; ctx.fillText('y', ox+6, 4); }
+  }
 
   if ((state.mode==='equation'||state.mode==='handFit') && state.A) {
     const A = state.A;
+    if (FR) { ctx.save(); ctx.beginPath(); ctx.rect(FR.L, FR.T, FR.R-FR.L, FR.B-FR.T); ctx.clip(); }
     // asymptotes
     if (vis('asym')) {
     ctx.save(); ctx.setLineDash([6,5]); ctx.lineWidth = 1.2; ctx.strokeStyle = C.violet; ctx.globalAlpha = .75; ctx.beginPath();
@@ -1927,8 +1937,10 @@ function draw(){
     const clipA = state.anim && state.anim.i===0; if (clipA) { ctx.save(); ctx.beginPath(); ctx.rect(0,0,w*ease(state.anim.u),h); ctx.clip(); }
     if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3, [], 1, true); }
     else { const hf = state.mode==='handFit' && state.fitRange; plot(hf ? inRange(A.f) : A.f, C.f, 3, [], 1, !hf); if (state.g) plot(fnOf(state.g), C.g, 2.4, [], 1, true); }
-    if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5]);
+    if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5], 1, true);
     if (clipA) ctx.restore();
+    if (FR) ctx.restore();
+    if (FR) drawFrameArrows();
     if (state.mode==='handFit') state.drawings.forEach(p => drawPath(p, C.f, .35));
     // markers
     const mk = markers();
@@ -1954,6 +1966,7 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
   const lab = v => fmt(clean(v, 1e-9)).replace('−','-');
   const uniq = (vals, lo, hi) => { const o = []; for (const t of vals.filter(t => Number.isFinite(t) && t >= lo && t <= hi).sort((a,b) => Math.abs(a)-Math.abs(b))) if (o.every(u => Math.abs(u-t) > 1e-9)) o.push(t); return o; };
   const kx = uniq(xs, xmin, xmax), ky = uniq(ys, ymin, ymax);
+  const FRk = state.frameR;
   ctx.save();
   ctx.setLineDash([4,4]); ctx.lineWidth = 1; ctx.strokeStyle = C.label; ctx.globalAlpha = .55; ctx.beginPath();
   for (const g of guides) { const X = sx(g.x), Y = sy(g.y); if (X<0||X>w||Y<0||Y>h) continue; ctx.moveTo(X,Y); ctx.lineTo(X,Math.max(0,Math.min(h,oy))); ctx.moveTo(X,Y); ctx.lineTo(Math.max(0,Math.min(w,ox)),Y); }
@@ -1978,22 +1991,57 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
   if (ox>=0 && ox<=w && oy>=0 && oy<=h) { const b = {x:ox-14, y:oy+5, w:9, h:12}; if (!hit(b)) { ctx.fillStyle = C.label; ctx.font = '11px "Alexandria", Tahoma, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('0', ox-5, oy+5); } }
   // arrows and infinity at the axis ends
   ctx.fillStyle = C.axis; ctx.strokeStyle = C.axis;
-  const arrow = (x, y, dx, dy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx*9 - dy*5, y - dy*9 - dx*5); ctx.lineTo(x - dx*9 + dy*5, y - dy*9 + dx*5); ctx.closePath(); ctx.fill(); };
+  const arrow = (x, y, dx, dy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx*11 - dy*6, y - dy*11 - dx*6); ctx.lineTo(x - dx*11 + dy*6, y - dy*11 + dx*6); ctx.closePath(); ctx.fill(); };
   ctx.font = '12px "Alexandria", Tahoma, sans-serif';
-  if (oy>=0 && oy<=h) {
-    arrow(w-1, oy, 1, 0); arrow(1, oy, -1, 0);
-    ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.fillText('+∞', w-4, oy+7);
-    ctx.textAlign = 'left'; ctx.fillText('-∞', 4, oy+7);
-  }
-  if (ox>=0 && ox<=w) {
-    arrow(ox, 1, 0, -1); arrow(ox, h-1, 0, 1);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('+∞', ox+18, 4);
-    ctx.textBaseline = 'bottom'; ctx.fillText('-∞', ox+7, h-4);
-  }
+  const FR = state.frameR || {L:0, R:w, T:0, B:h};
+  arrow(FR.R+8, oy, 1, 0); arrow(FR.L-8, oy, -1, 0);
+  ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(FR.R, oy); ctx.lineTo(FR.R+2, oy); ctx.moveTo(FR.L, oy); ctx.lineTo(FR.L-2, oy); ctx.stroke();
+  ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ctx.fillText('+∞', FR.R+4, oy+9); ctx.fillText('-∞', FR.L-4, oy+9);
+  arrow(ox, FR.T-8, 0, -1); arrow(ox, FR.B+8, 0, 1);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('+∞', ox+10, FR.T-4); ctx.fillText('-∞', ox+10, FR.B+4);
 }
 function fmtTick(v, step){ const d = Math.max(0, -Math.floor(Math.log10(step)+1e-9)); const s = Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v) ? v.toExponential(0) : v.toFixed(Math.min(d,6)); return s.replace(/^-/,'−'); }
 const MCAT = {'جذر':'roots','مقطع y':'yint','قيمة عظمى':'ext','قيمة صغرى':'ext','ثغرة':'holes','تقاطع f و g':'inter'};
 const vis = cat => !state.anim;
+/* textbook frame: the axes stop just past the last important value, then an arrow toward ∞ */
+function keyFrame(){
+  const A = state.A; if (!A) return null;
+  const xs = [0], ys = [0];
+  for (const m of markersAll()) { if (Number.isFinite(m.x) && Math.abs(m.x) < 1e6) xs.push(m.x); if (Number.isFinite(m.y) && Math.abs(m.y) < 1e6) ys.push(m.y); }
+  A.asym.V.forEach(c => xs.push(c)); A.asym.H.forEach(H_ => ys.push(H_.y));
+  if (state.mode==='handFit' && state.fitRange) xs.push(...state.fitRange);
+  const kx0 = Math.min(...xs), kx1 = Math.max(...xs), ky0 = Math.min(...ys), ky1 = Math.max(...ys);
+  const hx = Math.max(kx1-kx0, 2)/2, hy = Math.max(ky1-ky0, 2)/2, cx = (kx0+kx1)/2, cy = (ky0+ky1)/2;
+  const px = Math.max(hx*2*.3, 1), py = Math.max(hy*2*.3, 1);
+  let X0 = cx-hx-px, X1 = cx+hx+px, Y0 = cy-hy-py, Y1 = cy+hy+py;
+  // leave room on both sides of a vertical asymptote
+  if (A.asym.V.length) { X0 = Math.min(X0, Math.min(...A.asym.V) - 2*px); X1 = Math.max(X1, Math.max(...A.asym.V) + 2*px); }
+  // every branch of the curve inside [X0, X1] must show at least a piece inside the frame
+  const f = A.f, N = 360, cap = 2.5*(Y1-Y0); let br = [];
+  const flush = () => {
+    if (!br.length) return;
+    if (!br.some(y => y >= Y0 && y <= Y1)) {
+      const near = br.reduce((b, y) => Math.abs(y-(Y0+Y1)/2) < Math.abs(b-(Y0+Y1)/2) ? y : b, br[0]);
+      if (near > Y1) Y1 = Math.min(Y1 + cap, near + py); else if (near < Y0) Y0 = Math.max(Y0 - cap, near - py);
+    }
+    br = [];
+  };
+  let lastX = null;
+  for (let i=0;i<=N;i++){
+    const x = X0 + (X1-X0)*i/N, y = f(x);
+    if (lastX !== null && A.asym.V.some(c => (lastX-c)*(x-c) <= 0)) flush();
+    if (Number.isFinite(y)) br.push(y); else flush();
+    lastX = x;
+  }
+  flush();
+  return {X0, X1, Y0, Y1};
+}
+function frameRect(F){ return {L:sx(F.X0), R:sx(F.X1), T:sy(F.Y1), B:sy(F.Y0)}; }
+function fitFrame(){
+  const F = keyFrame(); if (!F) return fitView();
+  const sc = Math.min(W()/((F.X1-F.X0)*1.12), Hh()/((F.Y1-F.Y0)*1.12));
+  state.view = {scale:Math.max(1e-3, Math.min(400, sc)), cx:(F.X0+F.X1)/2, cy:(F.Y0+F.Y1)/2}; draw();
+}
 function inRange(f){ const [a,b] = state.fitRange, pad = (b-a)*.02; return x => (x < a-pad || x > b+pad) ? NaN : f(x); }
 function markers(){
   const A = state.A, out = [];
@@ -2043,40 +2091,37 @@ function plot(f, color, width, dash=[], alpha=1, arrows=false){
     prev = py; prevX = x;
   }
   ctx.stroke(); ctx.restore();
-  if (arrows) curveArrows(segs, color, w, h);
+  if (arrows) { const R = state.frameR && !state.allNums ? state.frameR : {L:0, R:w, T:0, B:h}; const arr = curveArrows(segs, R); if (state.frameR && !state.allNums) (state.pendingArrows = state.pendingArrows || []).push([arr, color]); else paintArrows(arr, color, R); }
 }
-function curveArrows(segs, color, w, h){
-  // arrowheads where the curve leaves the picture: it keeps going toward ±∞
-  const out = [], inside = q => q[1] >= 0 && q[1] <= h;
-  const back = (sg, i, dirSign) => { // a point ~16px away along the curve, used for the direction
-    let j = i; while (j >= 0 && j < sg.length && Math.hypot(sg[j][0]-sg[i][0], sg[j][1]-sg[i][1]) < 16) j += dirSign;
-    return sg[Math.max(0, Math.min(sg.length-1, j))];
-  };
+function curveArrows(segs, R){
+  // arrowheads where the curve leaves the frame: it keeps going toward ±∞
+  const out = [], inside = q => q[0] >= R.L-0.5 && q[0] <= R.R+0.5 && q[1] >= R.T-0.5 && q[1] <= R.B+0.5;
+  const back = (sg, i, dirSign) => { let j = i; while (j >= 0 && j < sg.length && Math.hypot(sg[j][0]-sg[i][0], sg[j][1]-sg[i][1]) < 18) j += dirSign; return sg[Math.max(0, Math.min(sg.length-1, j))]; };
+  const cross = (a, b) => { let lo = 0, hi = 1; const inA = inside(a); for (let k=0;k<24;k++){ const m = (lo+hi)/2, q = [a[0]+(b[0]-a[0])*m, a[1]+(b[1]-a[1])*m]; if (inside(q)===inA) lo = m; else hi = m; } return [a[0]+(b[0]-a[0])*lo, a[1]+(b[1]-a[1])*lo]; };
   for (const sg of segs) {
     if (sg.length < 3) continue;
     for (let i=1;i<sg.length;i++){
       const a = sg[i-1], b = sg[i], ia = inside(a), ib = inside(b);
       if (ia === ib) continue;
-      const edge = (ia ? b : a)[1] < 0 ? 0 : h, t = (edge - a[1]) / (b[1] - a[1]), X = a[0] + (b[0]-a[0])*t;
-      const inn = ia ? i-1 : i, from = back(sg, inn, ia ? -1 : 1);
-      out.push([X, edge, X - from[0], edge - from[1]]);
+      const P = ia ? cross(a, b) : cross(b, a), inn = ia ? i-1 : i, from = back(sg, inn, ia ? -1 : 1);
+      out.push([P[0], P[1], P[0]-from[0], P[1]-from[1]]);
     }
-    const f0 = sg[0], f1 = sg[sg.length-1];
-    if (f0[0] <= 0 && inside(f0)) { const q = back(sg, 0, 1); out.push([2, f0[1], f0[0]-q[0], f0[1]-q[1]]); }
-    if (f1[0] >= w && inside(f1)) { const q = back(sg, sg.length-1, -1); out.push([w-2, f1[1], f1[0]-q[0], f1[1]-q[1]]); }
   }
-  if (out.length > 10) return;
-  ctx.save(); ctx.fillStyle = color;
+  return out.length > 12 ? [] : out;
+}
+function paintArrows(out, color, R){
+  ctx.save(); ctx.fillStyle = color; ctx.strokeStyle = C.bg; ctx.lineWidth = 2; ctx.lineJoin = 'round';
   for (const [X, Y, dx, dy] of out) {
-    const L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, s = 13;
-    const tx = Math.max(3, Math.min(w-3, X - ux*2)), ty = Math.max(3, Math.min(h-3, Y - uy*2));
+    const L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, s = 15;
+    const tx = X + ux*3, ty = Y + uy*3;
     ctx.beginPath(); ctx.moveTo(tx, ty);
-    ctx.lineTo(tx - ux*s - uy*s*.5, ty - uy*s + ux*s*.5);
-    ctx.lineTo(tx - ux*s + uy*s*.5, ty - uy*s - ux*s*.5);
-    ctx.closePath(); ctx.fill();
+    ctx.lineTo(tx - ux*s - uy*s*.55, ty - uy*s + ux*s*.55);
+    ctx.lineTo(tx - ux*s + uy*s*.55, ty - uy*s - ux*s*.55);
+    ctx.closePath(); ctx.stroke(); ctx.fill();
   }
   ctx.restore();
 }
+function drawFrameArrows(){ (state.pendingArrows || []).forEach(([arr, color]) => paintArrows(arr, color, state.frameR)); state.pendingArrows = []; }
 function drawPath(points, color, alpha=1, fill=false){
   if (!points || points.length<2) return;
   ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -2177,14 +2222,14 @@ function fitView(){
   const sc = Math.min(W()/(x1-x0+2*padX), Hh()/(y1-y0+2*padY));
   state.view = {scale:Math.max(1e-3,Math.min(200,sc)), cx:(x0+x1)/2, cy:(y0+y1)/2}; draw();
 }
-$('fitBtn').addEventListener('click', fitView);
+$('fitBtn').addEventListener('click', () => state.allNums ? fitView() : fitFrame());
 const moreMenu = $('moreMenu'), moreBtn = $('moreBtn');
 const setMore = on => { moreMenu.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)); };
 moreBtn.addEventListener('click', e => { e.stopPropagation(); setMore(moreMenu.hidden); });
 moreMenu.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => setMore(false), 120); });
 document.addEventListener('click', e => { if (!moreMenu.hidden && !e.target.closest('.more-wrap')) setMore(false); });
 document.addEventListener('keydown', e => { if (e.key==='Escape') setMore(false); });
-$('numsBtn').addEventListener('click', e => { state.allNums = !state.allNums; e.currentTarget.setAttribute('aria-pressed', String(state.allNums)); draw(); });
+$('numsBtn').addEventListener('click', e => { state.allNums = !state.allNums; e.currentTarget.setAttribute('aria-pressed', String(state.allNums)); if (state.allNums) draw(); else fitFrame(); });
 $('derivBtn').addEventListener('click', e => { state.showDeriv = !state.showDeriv; e.currentTarget.setAttribute('aria-pressed', String(state.showDeriv)); updateLegend(); draw(); });
 $('pngBtn').addEventListener('click', () => {
   const tmp = document.createElement('canvas'); tmp.width = canvas.width; tmp.height = canvas.height;
@@ -2250,8 +2295,8 @@ document.querySelectorAll('[data-ins]').forEach(b => {
 const EXAMPLES = ['x^2 - 4','a(x - h)^2 + k','x^3 - 3x','(x + 1)/(x - 2)','√(x - 1)','|x - 2| - 1','2sin(x) + 1','ln(x)','e^x - 2','(x^2 - 4)/(x - 2)','x + 1/x'];
 $('examples').innerHTML = EXAMPLES.map(x => `<button type="button" class="chip" data-ex="${esc(x)}"><bdi dir="ltr">${radHTML(esc(x))}</bdi></button>`).join('');
 $('examples').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; useExpr(b.dataset.ex); });
-function useExpr(x, g=null){ toEquation(false); fIn.value = x; if (g!==null) gIn.value = g; analyze(); resetView(); fitAfter(); }
-function fitAfter(){ if (state.A) { const ms = markers(); if (ms.some(m => Math.abs(sx(m.x)-W()/2) > W()/2-20 || Math.abs(sy(m.y)-Hh()/2) > Hh()/2-20)) fitView(); } }
+function useExpr(x, g=null){ toEquation(false); fIn.value = x; if (g!==null) gIn.value = g; resetView(); state.lastFrameKey = null; analyze(); if (state.allNums) fitAfter(); }
+function fitAfter(){ if (state.A && !state.allNums) { fitFrame(); return; } if (state.A) { const ms = markers(); if (ms.some(m => Math.abs(sx(m.x)-W()/2) > W()/2-20 || Math.abs(sy(m.y)-Hh()/2) > Hh()/2-20)) fitView(); } }
 $('hintPill').addEventListener('click', () => useExpr('x^2 - 4'));
 
 function toEquation(clearInputs){
@@ -2397,7 +2442,7 @@ function startAnim(){
   stopAnim(true); state.tracer = null;
   setGraphFull(true);
   setTimeout(() => {
-    resize(); fitView(); animFrame();
+    resize(); fitFrame();
     state.anim = {steps: animSteps(), i:0, u:0, pts:[], asymDone:[], full: !wasFull, paused:false};
     document.querySelector('.graph-card').classList.add('anim-on'); goStep(0); loop();
   }, 90);
@@ -2445,9 +2490,10 @@ function drawAnimFx(w, h, ox, oy){
     const p = s.cat==='dom' ? ease(u) : 1, Y = Math.max(4, Math.min(h-4, oy));
     ctx.save(); ctx.lineWidth = 6; ctx.lineCap = 'butt'; ctx.globalAlpha = s.cat==='dom' ? .85 : .25;
     let prev = null;
-    for (let px=0; px<=w*p; px+=2){ const ok = A.dom.ok(wx(px)); if (prev===null || ok!==prev) { if (prev!==null) ctx.stroke(); ctx.beginPath(); ctx.strokeStyle = ok ? C.res : C.f; ctx.moveTo(px,Y); prev = ok; } ctx.lineTo(px+2,Y); }
+    const FL = state.frameR ? state.frameR.L : 0, FRr = state.frameR ? state.frameR.R : w;
+    for (let px=FL; px<=FL+(FRr-FL)*p; px+=2){ const ok = A.dom.ok(wx(px)); if (prev===null || ok!==prev) { if (prev!==null) ctx.stroke(); ctx.beginPath(); ctx.strokeStyle = ok ? C.res : C.f; ctx.moveTo(px,Y); prev = ok; } ctx.lineTo(px+2,Y); }
     if (prev!==null) ctx.stroke(); ctx.restore();
-    if (s.cat==='dom') (s.cuts||[]).forEach(c => { const X = sx(c); if (X < w*p) { pulse(X, Y, C.f, now); ctx.save(); ctx.fillStyle = C.bg; ctx.strokeStyle = C.f; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X,Y,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); } });
+    if (s.cat==='dom') (s.cuts||[]).forEach(c => { const X = sx(c); if (X < FL+(FRr-FL)*p) { pulse(X, Y, C.f, now); ctx.save(); ctx.fillStyle = C.bg; ctx.strokeStyle = C.f; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X,Y,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); } });
   }
   if (s.cat==='pt') {
     const X = sx(s.x), Y = sy(s.y), onF = s.kind!=='inter' || true;

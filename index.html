@@ -96,6 +96,10 @@ a.primary-button,a.secondary-button{text-decoration:none}
 .soon .big{font-size:38px}
 .soon h2{margin:8px 0 6px}.soon p{color:var(--muted);margin:0 0 18px}
 .soon .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.rad{display:inline-flex;align-items:stretch;white-space:nowrap;vertical-align:-.12em;position:relative;margin-inline-start:.05em}
+.rad-i{font-size:.6em;align-self:flex-start;margin-inline-end:-.5em;margin-top:.15em;position:relative;z-index:1}
+.rad-s{width:.6em;height:auto;align-self:stretch;flex:none;overflow:visible}
+.rad-in{border-top:1.6px solid currentColor;padding:.08em .15em 0 .12em;line-height:1.15}
 .by-m{display:none}#editName .ic{display:none}
 .text-button{border:0;background:none;color:var(--green);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:4px;white-space:nowrap}
 .icon-btn{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;grid-auto-flow:column;transition:background .15s,border-color .15s}
@@ -416,6 +420,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
       <div class="section-heading"><div><span class="number">02</span><h2>الرسم البياني</h2><button class="help-btn" type="button" data-help="graph" aria-label="مساعدة">؟</button></div>
         <div class="graph-tools">
           <button id="derivBtn" class="icon-btn" type="button" dir="ltr" aria-pressed="false" title="إظهار منحنى المشتقة f′">f′</button>
+          <button id="numsBtn" class="icon-btn" type="button" aria-pressed="false" title="إظهار كل الأرقام على المحاور" aria-label="إظهار كل الأرقام على المحاور">123</button>
           <button id="zoomIn" class="icon-btn" type="button" title="تكبير" aria-label="تكبير">+</button>
           <button id="zoomOut" class="icon-btn" type="button" title="تصغير" aria-label="تصغير">−</button>
           <button id="fitBtn" class="icon-btn" type="button" title="ملاءمة الرسم مع النقاط المهمة">⤢ <span class="lbl">ملاءمة</span></button>
@@ -475,7 +480,29 @@ const JOTFORM_ID = '263354325448056';
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const M = s => `<bdi class="m" dir="ltr">${esc(s)}</bdi>`;
+function radHTML(h){
+  // turns escaped text "√(…)" / "√13" / "ⁿ√(…)" into a radical sign with a bar over its contents
+  let out = '', i = 0;
+  while (i < h.length) {
+    const k = h.indexOf('√', i);
+    if (k < 0) { out += h.slice(i); break; }
+    let j = k; while (j > i && /[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(h[j-1])) j--;
+    out += h.slice(i, j);
+    const idx = h.slice(j, k);
+    let inner, end;
+    if (h[k+1] === '(') {
+      let d = 0, m = k+1;
+      for (; m < h.length; m++) { if (h[m]==='(') d++; else if (h[m]===')') { d--; if (!d) break; } }
+      inner = h.slice(k+2, m); end = m+1;
+    } else {
+      const mt = /^[0-9A-Za-zΔπ.]+/.exec(h.slice(k+1)); inner = mt ? mt[0] : ''; end = k+1+inner.length;
+    }
+    out += `<span class="rad">${idx?`<span class="rad-i">${idx}</span>`:''}<svg class="rad-s" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 12.5 L3 11 L5.6 19 L9.6 0.6" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="rad-sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">√</span><span class="rad-in">${radHTML(inner)}</span></span>`;
+    i = end;
+  }
+  return out;
+}
+const M = s => `<bdi class="m" dir="ltr">${radHTML(esc(s))}</bdi>`;
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch {} },
@@ -1807,12 +1834,15 @@ function draw(){
   if (ox>=0 && ox<=w) { ctx.moveTo(ox,0); ctx.lineTo(ox,h); }
   ctx.stroke();
   // labels
+  const keyMode = !state.allNums && !!state.A && (state.mode==='equation'||state.mode==='handFit');
   ctx.fillStyle = C.label; ctx.font = '11px "Alexandria", Tahoma, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   const ly = Math.min(h-16, Math.max(4, oy+5));
-  for (let x=Math.ceil(xmin/stepX)*stepX; x<=xmax; x+=stepX){ if (Math.abs(x) < stepX*1e-6) continue; const t = usePi ? fmt(clean(x,1e-9)) : fmtTick(x,stepX); ctx.fillText(t.replace('−','-'), sx(x), ly); }
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   const lx = Math.min(w-4, Math.max(28, ox-6));
-  for (let y=Math.ceil(ymin/stepY)*stepY; y<=ymax; y+=stepY){ if (Math.abs(y) < stepY*1e-6) continue; ctx.fillText(fmtTick(y,stepY).replace('−','-'), lx, sy(y)); }
+  if (!keyMode) {
+    for (let x=Math.ceil(xmin/stepX)*stepX; x<=xmax; x+=stepX){ if (Math.abs(x) < stepX*1e-6) continue; const t = usePi ? fmt(clean(x,1e-9)) : fmtTick(x,stepX); ctx.fillText(t.replace('−','-'), sx(x), ly); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let y=Math.ceil(ymin/stepY)*stepY; y<=ymax; y+=stepY){ if (Math.abs(y) < stepY*1e-6) continue; ctx.fillText(fmtTick(y,stepY).replace('−','-'), lx, sy(y)); }
+  }
   ctx.fillStyle = C.axis; ctx.font = 'italic 13px Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   if (oy>=0 && oy<=h) ctx.fillText('x', w-14, oy-4);
   if (ox>=0 && ox<=w) { ctx.textBaseline = 'top'; ctx.fillText('y', ox+6, 4); }
@@ -1836,8 +1866,60 @@ function draw(){
   } else if (state.mode==='shapes') {
     state.shapes.forEach(i => { const s = SHAPES[i], pts = closed(s); if (pts.length===1) dot(0,0,C.f); else { drawPath(pts, C.f, 1, true); } });
   } else if (state.mode==='handRelation') state.drawings.forEach(p => drawPath(p, C.f));
+  if (keyMode) drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax);
   if (state.freehand) drawPath(state.freehand, C.f);
   if (state.tracer && state.A && (state.mode==='equation'||state.mode==='handFit')) drawTracer();
+}
+function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
+  // textbook style: only the function's important values on the axes, and ±∞ at the ends
+  const A = state.A, mk = markers();
+  const xs = [], ys = [], guides = [];
+  for (const m of mk) {
+    if (Math.abs(m.x) > 1e-9) xs.push(m.x);
+    if (Math.abs(m.y) > 1e-9) ys.push(m.y);
+    if (Math.abs(m.x) > 1e-9 && Math.abs(m.y) > 1e-9) guides.push(m);
+  }
+  for (const c of A.asym.V) xs.push(c);
+  for (const H_ of A.asym.H) if (Math.abs(H_.y) > 1e-9) ys.push(H_.y);
+  const lab = v => fmt(clean(v, 1e-9)).replace('−','-');
+  const uniq = (vals, lo, hi) => { const o = []; for (const t of vals.filter(t => Number.isFinite(t) && t >= lo && t <= hi).sort((a,b) => Math.abs(a)-Math.abs(b))) if (o.every(u => Math.abs(u-t) > 1e-9)) o.push(t); return o; };
+  const kx = uniq(xs, xmin, xmax), ky = uniq(ys, ymin, ymax);
+  ctx.save();
+  ctx.setLineDash([4,4]); ctx.lineWidth = 1; ctx.strokeStyle = C.label; ctx.globalAlpha = .55; ctx.beginPath();
+  for (const g of guides) { const X = sx(g.x), Y = sy(g.y); if (X<0||X>w||Y<0||Y>h) continue; ctx.moveTo(X,Y); ctx.lineTo(X,Math.max(0,Math.min(h,oy))); ctx.moveTo(X,Y); ctx.lineTo(Math.max(0,Math.min(w,ox)),Y); }
+  ctx.stroke(); ctx.restore();
+  const ty = Math.max(0, Math.min(h, oy)), tx = Math.max(0, Math.min(w, ox));
+  ctx.font = '600 12px "Alexandria", Tahoma, sans-serif';
+  const boxes = [], hit = b => boxes.some(o => b.x < o.x+o.w+3 && o.x < b.x+b.w+3 && b.y < o.y+o.h+2 && o.y < b.y+b.h+2);
+  // keep clear of the marker dots themselves
+  for (const m of mk) { const X = sx(m.x), Y = sy(m.y); boxes.push({x:X-7,y:Y-7,w:14,h:14}); }
+  const items = [];
+  for (const x of kx) { const t = lab(x), tw = ctx.measureText(t).width, X = sx(x); items.push({t, tick:[X,ty-4,X,ty+4], box:{x:X-tw/2, y:ly+9, w:tw, h:13}, tx:X, ty:ly+9, al:'center'}); }
+  for (const y of ky) { const t = lab(y), tw = ctx.measureText(t).width, Y = sy(y); items.push({t, tick:[tx-4,Y,tx+4,Y], box:{x:lx-8-tw, y:Y-7, w:tw, h:13}, tx:lx-8, ty:Y-7, al:'right'}); }
+  const placed = [];
+  for (const it of items.slice(0, 24)) { if (hit(it.box)) continue; boxes.push(it.box); placed.push(it); }
+  ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+  const onDot = (X, Y) => mk.some(m => Math.hypot(sx(m.x)-X, sy(m.y)-Y) < 8);
+  for (const it of placed) { const cx = (it.tick[0]+it.tick[2])/2, cy = (it.tick[1]+it.tick[3])/2; if (onDot(cx, cy)) continue; ctx.moveTo(it.tick[0], it.tick[1]); ctx.lineTo(it.tick[2], it.tick[3]); }
+  ctx.stroke();
+  ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (const it of placed) { ctx.textAlign = it.al; ctx.lineWidth = 4; ctx.strokeStyle = C.bg; ctx.strokeText(it.t, it.tx, it.ty); ctx.fillStyle = C.axis; ctx.fillText(it.t, it.tx, it.ty); }
+  // origin
+  if (ox>=0 && ox<=w && oy>=0 && oy<=h) { const b = {x:ox-14, y:oy+5, w:9, h:12}; if (!hit(b)) { ctx.fillStyle = C.label; ctx.font = '11px "Alexandria", Tahoma, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('0', ox-5, oy+5); } }
+  // arrows and infinity at the axis ends
+  ctx.fillStyle = C.axis; ctx.strokeStyle = C.axis;
+  const arrow = (x, y, dx, dy) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dx*9 - dy*5, y - dy*9 - dx*5); ctx.lineTo(x - dx*9 + dy*5, y - dy*9 + dx*5); ctx.closePath(); ctx.fill(); };
+  ctx.font = '12px "Alexandria", Tahoma, sans-serif';
+  if (oy>=0 && oy<=h) {
+    arrow(w-1, oy, 1, 0); arrow(1, oy, -1, 0);
+    ctx.textBaseline = 'top'; ctx.textAlign = 'right'; ctx.fillText('+∞', w-4, oy+7);
+    ctx.textAlign = 'left'; ctx.fillText('-∞', 4, oy+7);
+  }
+  if (ox>=0 && ox<=w) {
+    arrow(ox, 1, 0, -1); arrow(ox, h-1, 0, 1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('+∞', ox+18, 4);
+    ctx.textBaseline = 'bottom'; ctx.fillText('-∞', ox+7, h-4);
+  }
 }
 function fmtTick(v, step){ const d = Math.max(0, -Math.floor(Math.log10(step)+1e-9)); const s = Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v) ? v.toExponential(0) : v.toFixed(Math.min(d,6)); return s.replace(/^-/,'−'); }
 function markers(){
@@ -1969,6 +2051,7 @@ function fitView(){
   state.view = {scale:Math.max(1e-3,Math.min(200,sc)), cx:(x0+x1)/2, cy:(y0+y1)/2}; draw();
 }
 $('fitBtn').addEventListener('click', fitView);
+$('numsBtn').addEventListener('click', e => { state.allNums = !state.allNums; e.currentTarget.setAttribute('aria-pressed', String(state.allNums)); draw(); });
 $('derivBtn').addEventListener('click', e => { state.showDeriv = !state.showDeriv; e.currentTarget.setAttribute('aria-pressed', String(state.showDeriv)); updateLegend(); draw(); });
 $('pngBtn').addEventListener('click', () => {
   const tmp = document.createElement('canvas'); tmp.width = canvas.width; tmp.height = canvas.height;
@@ -2019,7 +2102,7 @@ document.querySelectorAll('[data-ins]').forEach(b => {
   b.addEventListener('click', () => keypad(b.dataset.ins));
 });
 const EXAMPLES = ['x^2 - 4','x^3 - 3x','(x + 1)/(x - 2)','√(x - 1)','|x - 2| - 1','2sin(x) + 1','ln(x)','e^x - 2','(x^2 - 4)/(x - 2)','x + 1/x'];
-$('examples').innerHTML = EXAMPLES.map(x => `<button type="button" class="chip" data-ex="${esc(x)}">${esc(x)}</button>`).join('');
+$('examples').innerHTML = EXAMPLES.map(x => `<button type="button" class="chip" data-ex="${esc(x)}"><bdi dir="ltr">${radHTML(esc(x))}</bdi></button>`).join('');
 $('examples').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; useExpr(b.dataset.ex); });
 function useExpr(x, g=null){ toEquation(false); fIn.value = x; if (g!==null) gIn.value = g; analyze(); resetView(); fitAfter(); }
 function fitAfter(){ if (state.A) { const ms = markers(); if (ms.some(m => Math.abs(sx(m.x)-W()/2) > W()/2-20 || Math.abs(sy(m.y)-Hh()/2) > Hh()/2-20)) fitView(); } }
@@ -2087,7 +2170,7 @@ $('multiToggle').addEventListener('click', e => {
    ===================================================================== */
 let histTimer = null;
 function getHist(){ try { return JSON.parse(store.get('khutwa-history')||'[]'); } catch { return []; } }
-function renderHist(){ const h = getHist(); $('historyWrap').hidden = !h.length; $('history').innerHTML = h.map(x => `<button type="button" class="chip" data-ex="${esc(x)}">${esc(x)}</button>`).join(''); }
+function renderHist(){ const h = getHist(); $('historyWrap').hidden = !h.length; $('history').innerHTML = h.map(x => `<button type="button" class="chip" data-ex="${esc(x)}"><bdi dir="ltr">${radHTML(esc(x))}</bdi></button>`).join(''); }
 function remember(expr, now=false){
   if (!expr || state.mode!=='equation') return;
   clearTimeout(histTimer);

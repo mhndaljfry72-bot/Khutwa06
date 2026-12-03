@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#f4efe5;--card:#fffdf8;--card-2:#faf6ee;--ink:#242a23;--muted:#6c6e63;--faint:#9a9a8e;
@@ -48,7 +48,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,'Segoe UI',Arial,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Alexandria',Tahoma,'Segoe UI',Arial,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
@@ -105,7 +105,7 @@ h1 em{font-style:normal;color:var(--green)}
 .input-wrap.bad{border-color:var(--danger)}
 .fx{padding:0 4px 0 14px;color:var(--orange);font-weight:600;font-size:16px;white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-style:italic}
 .input-wrap.g .fx{color:#5f8a57}
-.input-wrap input{flex:1;min-width:0;border:0;background:transparent;padding:13px 8px 13px 6px;font-size:18px;outline:none;font-family:'IBM Plex Sans Arabic',Consolas,monospace;letter-spacing:.01em}
+.input-wrap input{flex:1;min-width:0;border:0;background:transparent;padding:13px 8px 13px 6px;font-size:18px;outline:none;font-family:'Alexandria',Consolas,monospace;letter-spacing:.01em}
 .clear-x{border:0;background:none;color:var(--faint);font-size:18px;padding:0 12px;align-self:stretch}
 .clear-x:hover{color:var(--danger)}
 .second-label{margin-top:16px}
@@ -1740,7 +1740,7 @@ function draw(){
   if (ox>=0 && ox<=w) { ctx.moveTo(ox,0); ctx.lineTo(ox,h); }
   ctx.stroke();
   // labels
-  ctx.fillStyle = C.label; ctx.font = '11px "IBM Plex Sans Arabic", Tahoma, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.label; ctx.font = '11px "Alexandria", Tahoma, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
   const ly = Math.min(h-16, Math.max(4, oy+5));
   for (let x=Math.ceil(xmin/stepX)*stepX; x<=xmax; x+=stepX){ if (Math.abs(x) < stepX*1e-6) continue; const t = usePi ? fmt(clean(x,1e-9)) : fmtTick(x,stepX); ctx.fillText(t.replace('−','-'), sx(x), ly); }
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';

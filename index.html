@@ -220,6 +220,14 @@ body.no-scroll{overflow:hidden}
 .graph-card.anim-on #drawBtn{display:none}
 .anim-cap button{flex:none;min-width:40px;min-height:38px;font-weight:600;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:10px;font-size:14px;padding:4px 12px}
 .anim-cap .dots{display:flex;gap:4px;margin-top:4px}.anim-cap .dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}.anim-cap .dots i.on{background:var(--green)}
+/* explanation box in contrasting (inverted) colors so it stands out from the background */
+.anim-cap{background:var(--ink);color:var(--card);border:2px solid var(--orange);box-shadow:0 10px 28px #0004}
+.anim-cap .t b{color:var(--orange)}
+.anim-cap .n{background:var(--orange);color:#fff}
+.anim-cap .cap-btns{border-top-color:color-mix(in srgb,var(--card) 25%,transparent)}
+.anim-cap button{background:transparent;color:var(--card);border:1.5px solid color-mix(in srgb,var(--card) 45%,transparent)}
+.anim-cap button[data-a=next],.anim-cap button[data-a=again]{background:var(--orange);border-color:var(--orange);color:#fff}
+.anim-cap .dots i{background:color-mix(in srgb,var(--card) 30%,transparent)}.anim-cap .dots i.on{background:var(--orange)}
 .graph-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px;direction:ltr}
@@ -2451,12 +2459,14 @@ const animShowsPt = m => state.anim.pts.some(p => Math.abs(p.x-m.x) < 1e-9 && Ma
 function curvePoint(f, x){ const y = f(x); return Number.isFinite(y) ? [sx(x), sy(y)] : null; }
 function travel(f, x0, x1, u){
   // a glowing dot that slides along the curve from x0 to x1
-  const steps = 40; let pt = null;
+  const steps = 40; let pt = null; const FRm = state.frameR;
+  ctx.save(); if (FRm) { ctx.beginPath(); ctx.rect(FRm.L, FRm.T, FRm.R-FRm.L, FRm.B-FRm.T); ctx.clip(); }
   ctx.save(); ctx.strokeStyle = C.gold; ctx.lineWidth = 5; ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); let pen = false;
   for (let k=0;k<=steps*u;k++){ const x = x0+(x1-x0)*k/steps, q = curvePoint(f,x); if (!q || Math.abs(q[1]) > 4*Hh()) { pen = false; continue; } pen ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); pen = true; pt = q; }
   ctx.stroke(); ctx.restore();
   const q = curvePoint(f, x0+(x1-x0)*ease(u)); if (q) pt = q;
   if (pt) { ctx.save(); ctx.fillStyle = C.gold; ctx.shadowColor = C.gold; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(pt[0],pt[1],6.5,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  ctx.restore();
 }
 function pulse(X, Y, color, t){
   ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;

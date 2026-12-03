@@ -67,6 +67,7 @@ button{cursor:pointer}
 .student{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
 .student #greeting{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+.by-m{display:none}#editName .ic{display:none}
 .text-button{border:0;background:none;color:var(--green);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:4px;white-space:nowrap}
 .icon-btn{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-size:13px;gap:6px;grid-auto-flow:column;transition:background .15s,border-color .15s}
 .icon-btn:hover{border-color:var(--line-2);background:var(--card-2)}
@@ -262,6 +263,13 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
   .brand-wrap{gap:8px}
   .author{font-size:11px;padding:3px 9px}
   #shareBtn .lbl{display:none}
+  .author{display:none}
+  .by-m{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap}
+  .by-m b{color:var(--green);font-weight:700}
+  #editName{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--card);text-decoration:none}
+  #editName .t{display:none}
+  .student .dot{display:none}
+  #editName .ic{display:block}
   .keypad button{min-height:42px}
 }
 @media (max-width:380px){.key-row{gap:4px}.keypad button{font-size:13px}.top-actions .icon-btn span.lbl{display:none}}
@@ -271,9 +279,9 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand-wrap"><a class="brand" href="#" aria-label="خُطوة، الصفحة الرئيسية"><span class="brand-mark">خ</span><span>خُطوة<small>مختبر الدوال</small></span></a><span class="author">إعداد: <strong>مهند الجعفري</strong></span></div>
+  <div class="brand-wrap"><a class="brand" href="#" aria-label="خُطوة، الصفحة الرئيسية"><span class="brand-mark">خ</span><span>خُطوة<small>مختبر الدوال</small><span class="by-m">إعداد: <b>مهند الجعفري</b></span></span></a><span class="author">إعداد: <strong>مهند الجعفري</strong></span></div>
   <div class="top-actions">
-    <div class="student"><span class="dot"></span><span id="greeting">أهلًا بك في مساحة الرياضيات</span><button id="editName" class="text-button" type="button">تغيير الاسم</button></div>
+    <div class="student"><span class="dot"></span><span id="greeting">أهلًا بك في مساحة الرياضيات</span><button id="editName" class="text-button" type="button" aria-label="تغيير الاسم" title="تغيير الاسم"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="t">تغيير الاسم</span></button></div>
     <button id="shareBtn" class="icon-btn" type="button" title="نسخ رابط يحفظ الدالتين الحاليتين"><span aria-hidden="true">⇪</span><span class="lbl">مشاركة</span></button>
     <button id="themeBtn" class="icon-btn" type="button" title="تبديل المظهر" aria-label="تبديل المظهر"></button>
   </div>
@@ -292,14 +300,14 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
   <section class="workspace" aria-label="مختبر الدوال">
     <!-- 01 input -->
     <div class="input-card card">
-      <div class="section-heading"><div><span class="number">01</span><h2>اكتب الدالة</h2><button class="help-btn" type="button" data-help="functionInput" aria-label="مساعدة">؟</button></div><button id="hintPill" class="chip" type="button" title="استخدم هذا المثال">جرّب: x^2 - 4</button></div>
+      <div class="section-heading"><div><span class="number">01</span><h2>اكتب الدالة</h2><button class="help-btn" type="button" data-help="functionInput" aria-label="مساعدة">؟</button></div><button id="hintPill" class="chip" type="button" title="استخدم هذا المثال">جرّب: <bdi dir="ltr">x^2 - 4</bdi></button></div>
       <div class="input-grid">
         <div>
           <label class="field-label" for="fIn">الدالة الأولى <span>استخدم x · يقبل |x| و √ و π</span></label>
           <div class="input-wrap" id="fWrap"><span class="fx" id="fPrefix">f(x) =</span><input id="fIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="x^2 - 4" aria-describedby="err fPreview" enterkeyhint="done"><button class="clear-x" type="button" data-clear="fIn" aria-label="مسح الدالة الأولى">×</button></div>
           <div class="preview" id="fPreview"></div>
           <label class="field-label second-label" for="gIn">الدالة الثانية <span>اختيارية · لعمليات الدوال والتقاطع</span></label>
-          <div class="input-wrap g" id="gWrap"><span class="fx">g(x) =</span><input id="gIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="" placeholder="مثال: x + 2" aria-label="الدالة الثانية (اختيارية)" enterkeyhint="done"><button class="clear-x" type="button" data-clear="gIn" aria-label="مسح الدالة الثانية">×</button></div>
+          <div class="input-wrap g" id="gWrap"><span class="fx">g(x) =</span><input id="gIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="" placeholder="x + 2" aria-label="الدالة الثانية (اختيارية)" enterkeyhint="done"><button class="clear-x" type="button" data-clear="gIn" aria-label="مسح الدالة الثانية">×</button></div>
           <p class="error" id="err" role="alert" hidden></p>
           <div class="sub-title"><span>أمثلة سريعة</span></div>
           <div class="chips" id="examples"></div>
@@ -1680,7 +1688,7 @@ function finishHand(){
     analyze();
   } else {
     state.mode = 'handRelation'; state.generated = true;
-    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'العلاقة:'; fIn.placeholder = 'علاقة مرسومة يدويًا';
+    fIn.value = ''; gIn.value = ''; $('fPrefix').textContent = 'العلاقة:'; fIn.placeholder = 'علاقة مرسومة يدويًا'; $('fPreview').innerHTML = 'علاقة مرسومة يدويًا (ليست دالة)';
     $('graphEmpty').hidden = true; $('opsCard').hidden = true;
     renderRelation(); draw();
   }
@@ -2007,6 +2015,7 @@ $('shapeList').addEventListener('click', e => {
   document.querySelectorAll('.shape-button').forEach(x => x.setAttribute('aria-pressed', String(state.shapes.includes(+x.dataset.shape))));
   if (!state.shapes.length) { toEquation(true); analyze(); return; }
   fIn.value = ''; fIn.placeholder = state.shapes.map(j => SHAPES[j].name).join(' + ');
+  $('fPreview').innerHTML = 'شكل هندسي: ' + state.shapes.map(j => SHAPES[j].name + (SHAPES[j].eq && !/الحدود/.test(SHAPES[j].eq) ? ' ' + M(SHAPES[j].eq) : '')).join('، ');
   renderRelation(); draw();
 });
 $('multiToggle').addEventListener('click', e => {

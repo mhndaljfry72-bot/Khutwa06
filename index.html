@@ -141,7 +141,8 @@ h1 em{font-style:normal;color:var(--green)}
 .in-pretty{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 8px 0 6px;font-size:18px;font-family:'Alexandria',Consolas,monospace;background:var(--card-2);pointer-events:none;white-space:nowrap;overflow:hidden;direction:ltr}
 .in-pretty[hidden]{display:none}
 .graph-card.g-full{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;box-shadow:none}
-.graph-card.g-full .graph-box{flex:1;min-height:0}
+.graph-card.g-full .graph-box{flex:1 1 auto;min-height:0;max-height:min(125vw,100%)}
+.graph-card.g-full .graph-actions{margin-top:auto;padding-top:10px}
 .graph-card.g-full .graph-meta,.graph-card.g-full .graph-footer{display:none}
 .graph-card.draw-full .params,.graph-card.draw-full #animBtn,.graph-card.draw-full #fullBtn,.graph-card.draw-full #numsBtn,.graph-card.draw-full #derivBtn,.graph-card.draw-full #pngBtn{display:none}
 body.no-scroll{overflow:hidden}
@@ -1907,8 +1908,8 @@ function draw(){
     ctx.stroke(); ctx.restore();
     }
     const clipA = state.anim && state.anim.i===0; if (clipA) { ctx.save(); ctx.beginPath(); ctx.rect(0,0,w*ease(state.anim.u),h); ctx.clip(); }
-    if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3); }
-    else { plot(state.mode==='handFit' && state.fitRange ? inRange(A.f) : A.f, C.f, 3); if (state.g) plot(fnOf(state.g), C.g, 2.4); }
+    if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3, [], 1, true); }
+    else { const hf = state.mode==='handFit' && state.fitRange; plot(hf ? inRange(A.f) : A.f, C.f, 3, [], 1, !hf); if (state.g) plot(fnOf(state.g), C.g, 2.4, [], 1, true); }
     if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5]);
     if (clipA) ctx.restore();
     if (state.mode==='handFit') state.drawings.forEach(p => drawPath(p, C.f, .35));
@@ -1993,8 +1994,8 @@ function markersAll(){
   if (!state.op) for (const p of state.inter) out.push({x:p.x,y:p.y,color:C.violet,label:'تقاطع f و g'});
   return out;
 }
-function plot(f, color, width, dash=[], alpha=1){
-  const w = W(), h = Hh(), step = .6;
+function plot(f, color, width, dash=[], alpha=1, arrows=false){
+  const w = W(), h = Hh(), step = .6, segs = []; let seg = null;
   ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   let pen = false, prev = null;
   for (let px=-2; px<=w+2; px+=step){
@@ -2006,10 +2007,44 @@ function plot(f, color, width, dash=[], alpha=1){
       if (!Number.isFinite(ym) || pym < Math.min(py,prev)-2 || pym > Math.max(py,prev)+2) pen = false;
     }
     const cy = Math.max(-4*h, Math.min(5*h, py));
-    if (!pen) { ctx.moveTo(px,cy); pen = true; } else ctx.lineTo(px,cy);
+    if (!pen) { ctx.moveTo(px,cy); pen = true; if (arrows) segs.push(seg = []); } else ctx.lineTo(px,cy);
+    if (arrows) seg.push([px,cy]);
     prev = py;
   }
   ctx.stroke(); ctx.restore();
+  if (arrows) curveArrows(segs, color, w, h);
+}
+function curveArrows(segs, color, w, h){
+  // arrowheads where the curve leaves the picture: it keeps going toward ±∞
+  const out = [], inside = q => q[1] >= 0 && q[1] <= h;
+  const back = (sg, i, dirSign) => { // a point ~16px away along the curve, used for the direction
+    let j = i; while (j >= 0 && j < sg.length && Math.hypot(sg[j][0]-sg[i][0], sg[j][1]-sg[i][1]) < 16) j += dirSign;
+    return sg[Math.max(0, Math.min(sg.length-1, j))];
+  };
+  for (const sg of segs) {
+    if (sg.length < 3) continue;
+    for (let i=1;i<sg.length;i++){
+      const a = sg[i-1], b = sg[i], ia = inside(a), ib = inside(b);
+      if (ia === ib) continue;
+      const edge = (ia ? b : a)[1] < 0 ? 0 : h, t = (edge - a[1]) / (b[1] - a[1]), X = a[0] + (b[0]-a[0])*t;
+      const inn = ia ? i-1 : i, from = back(sg, inn, ia ? -1 : 1);
+      out.push([X, edge, X - from[0], edge - from[1]]);
+    }
+    const f0 = sg[0], f1 = sg[sg.length-1];
+    if (f0[0] <= 0 && inside(f0)) { const q = back(sg, 0, 1); out.push([2, f0[1], f0[0]-q[0], f0[1]-q[1]]); }
+    if (f1[0] >= w && inside(f1)) { const q = back(sg, sg.length-1, -1); out.push([w-2, f1[1], f1[0]-q[0], f1[1]-q[1]]); }
+  }
+  if (out.length > 10) return;
+  ctx.save(); ctx.fillStyle = color;
+  for (const [X, Y, dx, dy] of out) {
+    const L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, s = 13;
+    const tx = Math.max(3, Math.min(w-3, X - ux*2)), ty = Math.max(3, Math.min(h-3, Y - uy*2));
+    ctx.beginPath(); ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - ux*s - uy*s*.5, ty - uy*s + ux*s*.5);
+    ctx.lineTo(tx - ux*s + uy*s*.5, ty - uy*s - ux*s*.5);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
 }
 function drawPath(points, color, alpha=1, fill=false){
   if (!points || points.length<2) return;
@@ -2309,13 +2344,23 @@ function loop(){
   a.u = Math.min(1, (performance.now()-a.t0)/a.steps[a.i].dur);
   draw(); a.raf = requestAnimationFrame(loop);
 }
+function animFrame(){
+  // frame the important points so the curve has room, and center them
+  const A = state.A, pts = markersAll().map(m => [m.x,m.y]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0])<1e6 && Math.abs(p[1])<1e6);
+  A.asym.V.forEach(c => pts.push([c,0])); pts.push([0,0]);
+  const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const dx = Math.max(x1-x0, 2), dy = Math.max(y1-y0, 2);
+  const sc = Math.min(W()/(dx*1.7), Hh()/(dy*1.6));
+  state.view = {scale:Math.max(1e-3,Math.min(200,sc)), cx:(x0+x1)/2, cy:(y0+y1)/2}; draw();
+}
 function startAnim(){
   if (!state.A || !(state.mode==='equation'||state.mode==='handFit')) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'اكتب دالة أولًا ثم اضغط «اشرح»'; return; }
   const wasFull = document.querySelector('.graph-card').classList.contains('g-full');
   stopAnim(true); state.tracer = null;
   setGraphFull(true);
   setTimeout(() => {
-    resize(); fitView();
+    resize(); fitView(); animFrame();
     state.anim = {steps: animSteps(), i:0, u:0, pts:[], asymDone:[], full: !wasFull, paused:false};
     document.querySelector('.graph-card').classList.add('anim-on'); goStep(0); loop();
   }, 90);

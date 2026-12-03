@@ -195,12 +195,17 @@ body.no-scroll{overflow:hidden}
 .params label i{font:italic 600 17px Georgia,serif;color:var(--orange);text-align:center}
 .params input[type=range]{width:100%;accent-color:var(--green);height:28px}
 .params output{font-size:14px;text-align:center;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;padding:2px 0;background:var(--card)}
+.graph-card.g-full .anim-cap{max-height:34vh;overflow:auto}
 .anim-cap{margin-top:10px;display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line-2);box-shadow:0 8px 24px #0002;font-size:14px;line-height:1.7;direction:rtl}
 .anim-cap[hidden]{display:none}
 .anim-cap .n{flex:none;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--green);color:var(--on-green);font-size:12px;font-weight:700}
-.anim-cap .t{flex:1;min-width:0}
+.anim-cap .t{flex:1;min-width:0;font-size:15px}
 .anim-cap bdi.m{white-space:nowrap}
-.anim-cap button{flex:none;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:8px;font-size:12px;padding:3px 9px}
+.anim-cap{flex-wrap:wrap}
+.anim-cap .cap-btns{display:flex;gap:6px;width:100%;justify-content:flex-start;padding-top:4px;border-top:1px solid var(--line)}
+.anim-cap .cap-btns [data-a=next]{margin-inline-start:auto}
+.graph-card.anim-on #drawBtn{display:none}
+.anim-cap button{flex:none;min-width:34px;min-height:32px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:8px;font-size:12px;padding:3px 9px}
 .anim-cap .dots{display:flex;gap:4px;margin-top:4px}.anim-cap .dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}.anim-cap .dots i.on{background:var(--green)}
 .graph-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
@@ -450,7 +455,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
       <div class="section-heading"><div><span class="number">02</span><h2>الرسم البياني</h2><button class="help-btn" type="button" data-help="graph" aria-label="مساعدة">؟</button></div>
         <div class="graph-tools">
           <button id="derivBtn" class="icon-btn" type="button" dir="ltr" aria-pressed="false" title="إظهار منحنى المشتقة f′">f′</button>
-          <button id="animBtn" class="icon-btn" type="button" title="رسم متحرك وشرح خطوة بخطوة">▶ <span class="lbl">اشرح</span></button>
+          <button id="animBtn" class="icon-btn" type="button" title="شرح متحرك نقطة بنقطة">▶︎ <span class="lbl">اشرح</span></button>
           <button id="fullBtn" class="icon-btn" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
           <button id="numsBtn" class="icon-btn" type="button" aria-pressed="false" title="إظهار كل الأرقام على المحاور" aria-label="إظهار كل الأرقام على المحاور">123</button>
           <button id="zoomIn" class="icon-btn" type="button" title="تكبير" aria-label="تكبير">+</button>
@@ -1901,7 +1906,7 @@ function draw(){
     for (const O of A.asym.O) { ctx.moveTo(0,sy(O.m*xmin+O.b)); ctx.lineTo(w,sy(O.m*xmax+O.b)); }
     ctx.stroke(); ctx.restore();
     }
-    const clipA = state.anim && state.anim.i===0; if (clipA) { ctx.save(); ctx.beginPath(); ctx.rect(0,0,w*state.anim.p,h); ctx.clip(); }
+    const clipA = state.anim && state.anim.i===0; if (clipA) { ctx.save(); ctx.beginPath(); ctx.rect(0,0,w*ease(state.anim.u),h); ctx.clip(); }
     if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3); }
     else { plot(state.mode==='handFit' && state.fitRange ? inRange(A.f) : A.f, C.f, 3); if (state.g) plot(fnOf(state.g), C.g, 2.4); }
     if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5]);
@@ -1914,6 +1919,7 @@ function draw(){
     state.shapes.forEach(i => { const s = SHAPES[i], pts = closed(s); if (pts.length===1) dot(0,0,C.f); else { drawPath(pts, C.f, 1, true); } });
   } else if (state.mode==='handRelation' || state.mode==='draw') state.drawings.forEach(p => drawPath(p, C.f));
   if (keyMode) drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax);
+  if (state.anim && state.A && (state.mode==='equation'||state.mode==='handFit')) drawAnimFx(w, h, ox, oy);
   if (state.freehand) drawPath(state.freehand, C.f);
   if (state.tracer && state.A && (state.mode==='equation'||state.mode==='handFit')) drawTracer();
 }
@@ -1969,14 +1975,14 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
 }
 function fmtTick(v, step){ const d = Math.max(0, -Math.floor(Math.log10(step)+1e-9)); const s = Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v) ? v.toExponential(0) : v.toFixed(Math.min(d,6)); return s.replace(/^-/,'−'); }
 const MCAT = {'جذر':'roots','مقطع y':'yint','قيمة عظمى':'ext','قيمة صغرى':'ext','ثغرة':'holes','تقاطع f و g':'inter'};
-const vis = cat => !state.anim || state.anim.shown.has(cat);
+const vis = cat => !state.anim;
 function inRange(f){ const [a,b] = state.fitRange, pad = (b-a)*.02; return x => (x < a-pad || x > b+pad) ? NaN : f(x); }
 function markers(){
   const A = state.A, out = [];
   if (!A) return out;
-  if (state.mode==='handFit' && state.fitRange) { const [a,b] = state.fitRange, pad = (b-a)*.02; const r = markersAll().filter(m => m.x >= a-pad && m.x <= b+pad); return state.anim ? r.filter(m => vis(MCAT[m.label] || 'x')) : r; }
+  if (state.mode==='handFit' && state.fitRange) { const [a,b] = state.fitRange, pad = (b-a)*.02; const r = markersAll().filter(m => m.x >= a-pad && m.x <= b+pad); return state.anim ? r.filter(animShowsPt) : r; }
   const all = markersAll();
-  return state.anim ? all.filter(m => vis(MCAT[m.label] || 'x')) : all;
+  return state.anim ? all.filter(animShowsPt) : all;
 }
 function markersAll(){
   const A = state.A, out = [];
@@ -2242,51 +2248,156 @@ function setGraphFull(on){
   if (!on) { card.classList.remove('draw-full'); const back = () => scrollTo(0, scrollY + anchor() - fullAnchor); back(); requestAnimationFrame(back); setTimeout(back, 120); }
 }
 $('fullBtn').addEventListener('click', () => setGraphFull(true));
-$('closeFull').addEventListener('click', () => setGraphFull(false));
+$('closeFull').addEventListener('click', () => { if (state.anim) stopAnim(true); setGraphFull(false); });
 
-/* ---- animated step-by-step explanation ---- */
-function stopAnim(){ if (!state.anim) return; clearTimeout(state.anim.timer); cancelAnimationFrame(state.anim.raf); state.anim = null; $('animCap').hidden = true; draw(); }
+/* ---- animated point-by-point explanation (full screen, with motion) ---- */
+const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+const P2 = (x,y) => M('('+fmtA(x)+', '+fmtA(y)+')');
+function stopAnim(keepFull){
+  const a = state.anim; if (!a) return;
+  clearTimeout(a.timer); cancelAnimationFrame(a.raf); state.anim = null; $('animCap').hidden = true; document.querySelector('.graph-card').classList.remove('anim-on');
+  if (a.full && !keepFull) setGraphFull(false);
+  draw();
+}
 function animSteps(){
-  const A = state.A, st = [];
-  st.push({cat:'curve', t:`نرسم المنحنى ${M((state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(A.ast))} من اليسار إلى اليمين.`});
-  if (A.dom && A.dom.text) st.push({cat:'dom', t:`النطاق: ${M(A.dom.text)} — القيم التي يمكن أن تأخذها x.`});
-  if (A.yint!==null) st.push({cat:'yint', t:`المقطع الصادي: نعوّض ${M('x = 0')} فنجد النقطة ${M('(0, '+fmtA(A.yint)+')')}.`});
-  if (A.solve.roots.length) st.push({cat:'roots', t:`الجذور: نحل ${M('f(x) = 0')} فيقطع المنحنى محور x عند ${A.solve.roots.slice(0,6).map(r => M('x = '+r.s)).join('، ')}.`});
-  else if (!A.solve.all) st.push({cat:'roots', t:'لا توجد جذور حقيقية؛ المنحنى لا يقطع محور x.'});
-  if (A.deriv && A.deriv.extrema.length) st.push({cat:'ext', t:'نقاط التحوّل: ' + A.deriv.extrema.slice(0,6).map(e => `${e.kind==='max'?'قيمة عظمى':'قيمة صغرى'} عند ${M('('+fmtA(e.x)+', '+fmtA(e.y)+')')}`).join('، ') + '.'});
-  const as = [];
-  A.asym.V.forEach(v => as.push(M('x = '+fmtA(v))));
-  A.asym.H.forEach(H_ => as.push(M('y = '+fmtA(H_.y))));
-  A.asym.O.forEach(O => { const m = clean(O.m,1e-9), b0 = clean(O.b,1e-9); as.push(M('y = '+(m===1?'':m===-1?'-':fmtA(m))+'x'+(b0 ? (b0<0?' - ':' + ')+fmtA(Math.abs(b0)) : ''))); });
-  if (as.length) st.push({cat:'asym', t:`خطوط التقارب (المنقّطة): ${as.join('، ')}.`});
-  if (A.asym.holes.length) st.push({cat:'holes', t:`ثغرة (دائرة مفرغة) عند ${A.asym.holes.map(h_ => M('('+fmtA(h_.x)+', '+fmtA(h_.y)+')')).join('، ')}.`});
-  if (state.inter && state.inter.length && !state.op) st.push({cat:'inter', t:`نقاط تقاطع f و g: ${state.inter.slice(0,4).map(q => M('('+fmtA(q.x)+', '+fmtA(q.y)+')')).join('، ')}.`});
+  const A = state.A, st = [], fx = (state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(A.ast);
+  st.push({cat:'curve', dur:1800, t:`<b>المنحنى</b>: هذا رسم ${M(fx)}. نرسمه من اليسار إلى اليمين، ثم نمرّ على نقاطه المهمة واحدة واحدة.`});
+  const cuts = [...new Set([...(A.asym.V||[]), ...(A.asym.holes||[]).map(h_ => h_.x)])];
+  st.push({cat:'dom', dur:1600, cuts, t:`<b>النطاق</b> ${M(A.dom.text)}: الخط الأخضر على محور x يبيّن القيم المسموح بها لـ x` + (cuts.length ? `، والدوائر الحمراء قيم مستبعدة (${cuts.map(c => M('x = '+fmtA(c))).join('، ')}) لأن الدالة غير معرّفة عندها.` : '.')});
+  if (A.yint!==null) st.push({cat:'pt', kind:'yint', x:0, y:A.yint, dur:1500, t:`<b>المقطع الصادي</b>: نعوّض ${M('x = 0')} فنحصل على ${M('f(0) = '+fmtA(A.yint))}، إذن المنحنى يقطع محور y عند النقطة ${P2(0,A.yint)}.`});
+  const roots = A.solve.all ? [] : A.solve.roots.slice(0,8);
+  roots.forEach((r,i) => st.push({cat:'pt', kind:'root', x:r.v, y:0, dur:1500, t:`<b>الجذر ${roots.length>1 ? (i+1)+' من '+roots.length : ''}</b>: عند ${M('x = '+r.s)} يكون ${M('f(x) = 0')}؛ أي أن المنحنى يقطع محور x في النقطة ${P2(r.v,0)}.`}));
+  if (!roots.length && !A.solve.all) st.push({cat:'note', dur:900, t:'<b>الجذور</b>: لا توجد جذور حقيقية؛ المنحنى لا يقطع محور x أبدًا.'});
+  if (A.deriv) A.deriv.extrema.slice(0,6).forEach(e => st.push({cat:'pt', kind:e.kind, x:e.x, y:e.y, dur:1700, t: e.kind==='max'
+    ? `<b>قيمة عظمى محلية</b> عند ${P2(e.x,e.y)}: المنحنى يصعد ثم ينزل، والمماس عند هذه النقطة أفقي لأن ${M("f′(x) = 0")}.`
+    : `<b>قيمة صغرى محلية</b> عند ${P2(e.x,e.y)}: المنحنى ينزل ثم يصعد، والمماس عند هذه النقطة أفقي لأن ${M("f′(x) = 0")}.`}));
+  A.asym.V.forEach(c => st.push({cat:'asym', kind:'V', c, dur:2200, t:`<b>خط تقارب رأسي</b> ${M('x = '+fmtA(c))}: كلما اقتربت x من ${M(fmtA(c))} تبتعد قيم الدالة نحو ${M('±∞')}، والمنحنى يقترب من الخط المنقّط ولا يلمسه.`}));
+  A.asym.H.forEach(H_ => st.push({cat:'asym', kind:'H', y:H_.y, side:H_.both?0:H_.side, dur:2200, t:`<b>خط تقارب أفقي</b> ${M('y = '+fmtA(H_.y))}: عندما ${M('x → ±∞')} تقترب قيم ${M('f(x)')} من ${M(fmtA(H_.y))}.`}));
+  A.asym.O.forEach(O => { const m = clean(O.m,1e-9), b0 = clean(O.b,1e-9), eq = 'y = '+(m===1?'':m===-1?'-':fmtA(m))+'x'+(b0 ? (b0<0?' - ':' + ')+fmtA(Math.abs(b0)) : '');
+    st.push({cat:'asym', kind:'O', m:O.m, b:O.b, dur:2200, t:`<b>خط تقارب مائل</b> ${M(eq)}: عندما تكبر x كثيرًا يقترب المنحنى من هذا المستقيم المنقّط.`}); });
+  A.asym.holes.forEach(h_ => st.push({cat:'pt', kind:'hole', x:h_.x, y:h_.y, dur:1500, t:`<b>ثغرة</b> عند ${P2(h_.x,h_.y)}: المنحنى يقترب من هذه النقطة لكن الدالة غير معرّفة فيها، لذلك نرسمها دائرة مفرغة.`}));
+  if (state.inter && !state.op) state.inter.slice(0,4).forEach(q => st.push({cat:'pt', kind:'inter', x:q.x, y:q.y, dur:1500, t:`<b>تقاطع f و g</b> عند ${P2(q.x,q.y)}: هنا ${M('f(x) = g(x)')}.`}));
+  st.push({cat:'end', dur:600, t:'<b>انتهى الشرح ✓</b> مررنا على كل النقاط المهمة. اضغط «↻ إعادة» لمشاهدته مرة أخرى.'});
   return st;
 }
-function showStep(){
-  const a = state.anim, s = a.steps[a.i];
-  a.shown.add(s.cat);
+function renderCap(){
+  const a = state.anim, s = a.steps[a.i], last = a.i === a.steps.length-1;
+  const n = a.steps.length, dots = n <= 14 ? `<div class="dots">${a.steps.map((_,j) => `<i class="${j<=a.i?'on':''}"></i>`).join('')}</div>` : `<div class="dots"><small>${a.i+1} / ${n}</small></div>`;
   $('animCap').hidden = false;
-  $('animCap').innerHTML = `<span class="n">${a.i+1}</span><div class="t">${s.t}<div class="dots">${a.steps.map((_,j) => `<i class="${j<=a.i?'on':''}"></i>`).join('')}</div></div>` +
-    (a.i < a.steps.length-1 ? `<button type="button" data-a="next">التالي ›</button>` : `<button type="button" data-a="again">↻ إعادة</button>`) + `<button type="button" data-a="stop" aria-label="إيقاف">✕</button>`;
-  draw();
-  if (a.i===0) {
-    const t0 = performance.now();
-    const tick = now => { if (state.anim !== a) return; a.p = Math.min(1, (now-t0)/1400); draw(); if (a.p < 1) a.raf = requestAnimationFrame(tick); else a.timer = setTimeout(nextStep, 1200); };
-    a.p = 0; a.raf = requestAnimationFrame(tick);
-  } else if (a.i < a.steps.length-1) a.timer = setTimeout(nextStep, 3200);
+  $('animCap').innerHTML = `<span class="n">${a.i+1}</span><div class="t">${s.t}${dots}</div><div class="cap-btns">` +
+    (a.i>0 ? `<button type="button" data-a="prev" aria-label="السابق">‹</button>` : '') +
+    (last ? `<button type="button" data-a="again">↻ إعادة</button>` : `<button type="button" data-a="pause">${a.paused?'▶︎':'❚❚'}</button><button type="button" data-a="next">التالي ›</button>`) +
+    `<button type="button" data-a="stop" aria-label="إغلاق الشرح">✕</button></div>`;
 }
-function nextStep(){ const a = state.anim; if (!a) return; clearTimeout(a.timer); cancelAnimationFrame(a.raf); if (a.i===0) a.p = 1; if (a.i < a.steps.length-1) { a.i++; showStep(); } }
+function goStep(i){
+  const a = state.anim; if (!a) return;
+  clearTimeout(a.timer);
+  // reveal everything before step i
+  a.i = i; a.pts = []; a.asymDone = [];
+  a.steps.slice(0,i).forEach(s => { if (s.cat==='pt') a.pts.push(s); if (s.cat==='asym') a.asymDone.push(s); });
+  a.curveDone = i > 0; a.domDone = i > 1; a.t0 = performance.now(); a.u = 0;
+  renderCap(); schedule();
+}
+function schedule(){
+  const a = state.anim; clearTimeout(a.timer);
+  if (a.paused || a.i >= a.steps.length-1) return;
+  const s = a.steps[a.i], read = 1800 + s.t.replace(/<[^>]+>/g,'').length*35;
+  a.timer = setTimeout(() => { if (state.anim===a) goStep(a.i+1); }, s.dur + read);
+}
+function loop(){
+  const a = state.anim; if (!a) return;
+  a.u = Math.min(1, (performance.now()-a.t0)/a.steps[a.i].dur);
+  draw(); a.raf = requestAnimationFrame(loop);
+}
 function startAnim(){
   if (!state.A || !(state.mode==='equation'||state.mode==='handFit')) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'اكتب دالة أولًا ثم اضغط «اشرح»'; return; }
-  stopAnim(); state.tracer = null;
-  state.anim = {steps: animSteps(), i:0, p:0, shown:new Set()};
-  showStep();
+  const wasFull = document.querySelector('.graph-card').classList.contains('g-full');
+  stopAnim(true); state.tracer = null;
+  setGraphFull(true);
+  setTimeout(() => {
+    resize(); fitView();
+    state.anim = {steps: animSteps(), i:0, u:0, pts:[], asymDone:[], full: !wasFull, paused:false};
+    document.querySelector('.graph-card').classList.add('anim-on'); goStep(0); loop();
+  }, 90);
+}
+const animShowsPt = m => state.anim.pts.some(p => Math.abs(p.x-m.x) < 1e-9 && Math.abs(p.y-m.y) < 1e-9);
+function curvePoint(f, x){ const y = f(x); return Number.isFinite(y) ? [sx(x), sy(y)] : null; }
+function travel(f, x0, x1, u){
+  // a glowing dot that slides along the curve from x0 to x1
+  const steps = 40; let pt = null;
+  ctx.save(); ctx.strokeStyle = C.gold; ctx.lineWidth = 5; ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); let pen = false;
+  for (let k=0;k<=steps*u;k++){ const x = x0+(x1-x0)*k/steps, q = curvePoint(f,x); if (!q || Math.abs(q[1]) > 4*Hh()) { pen = false; continue; } pen ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); pen = true; pt = q; }
+  ctx.stroke(); ctx.restore();
+  const q = curvePoint(f, x0+(x1-x0)*ease(u)); if (q) pt = q;
+  if (pt) { ctx.save(); ctx.fillStyle = C.gold; ctx.shadowColor = C.gold; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(pt[0],pt[1],6.5,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+}
+function pulse(X, Y, color, t){
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+  for (let k=0;k<2;k++){ const ph = ((t/900)+k/2)%1; ctx.globalAlpha = 1-ph; ctx.beginPath(); ctx.arc(X,Y,8+ph*26,0,Math.PI*2); ctx.stroke(); }
+  ctx.restore();
+}
+function callout(X, Y, text, color){
+  ctx.save(); ctx.font = '600 14px Alexandria, sans-serif'; ctx.direction = 'ltr';
+  const w = ctx.measureText(text).width + 18, h = 28; let bx = X + 14, by = Y - h - 14;
+  if (bx + w > W()-6) bx = X - w - 14; if (by < 6) by = Y + 14; bx = Math.max(6, bx);
+  ctx.fillStyle = color; ctx.globalAlpha = .95; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx,by,w,h,8) : ctx.rect(bx,by,w,h); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(text, bx+9, by+h/2+1); ctx.restore();
+}
+function guides(X, Y, ox, oy, u){
+  ctx.save(); ctx.setLineDash([5,5]); ctx.strokeStyle = C.gold; ctx.lineWidth = 1.4; ctx.globalAlpha = .9; ctx.beginPath();
+  ctx.moveTo(X,Y); ctx.lineTo(X, Y+(oy-Y)*u); ctx.moveTo(X,Y); ctx.lineTo(X+(ox-X)*u, Y); ctx.stroke(); ctx.restore();
+}
+function asymLine(s, u){
+  const w = W(), h = Hh();
+  ctx.save(); ctx.setLineDash([8,6]); ctx.lineWidth = 2; ctx.strokeStyle = C.violet; ctx.beginPath();
+  if (s.kind==='V') { const X = sx(s.c); ctx.moveTo(X,0); ctx.lineTo(X,h*u); }
+  else if (s.kind==='H') { const Y = sy(s.y); ctx.moveTo(0,Y); ctx.lineTo(w*u,Y); }
+  else { ctx.moveTo(0,sy(s.m*wx(0)+s.b)); ctx.lineTo(w*u, sy(s.m*wx(w*u)+s.b)); }
+  ctx.stroke(); ctx.restore();
+}
+function drawAnimFx(w, h, ox, oy){
+  const a = state.anim, s = a.steps[a.i], A = state.A, f = A.f, u = a.u, now = performance.now();
+  const span = (wx(w)-wx(0));
+  a.asymDone.forEach(q => asymLine(q, 1));
+  if (s.cat==='dom' || a.domDone) {
+    const p = s.cat==='dom' ? ease(u) : 1, Y = Math.max(4, Math.min(h-4, oy));
+    ctx.save(); ctx.lineWidth = 6; ctx.lineCap = 'butt'; ctx.globalAlpha = s.cat==='dom' ? .85 : .25;
+    let prev = null;
+    for (let px=0; px<=w*p; px+=2){ const ok = A.dom.ok(wx(px)); if (prev===null || ok!==prev) { if (prev!==null) ctx.stroke(); ctx.beginPath(); ctx.strokeStyle = ok ? C.res : C.f; ctx.moveTo(px,Y); prev = ok; } ctx.lineTo(px+2,Y); }
+    if (prev!==null) ctx.stroke(); ctx.restore();
+    if (s.cat==='dom') (s.cuts||[]).forEach(c => { const X = sx(c); if (X < w*p) { pulse(X, Y, C.f, now); ctx.save(); ctx.fillStyle = C.bg; ctx.strokeStyle = C.f; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X,Y,6,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore(); } });
+  }
+  if (s.cat==='pt') {
+    const X = sx(s.x), Y = sy(s.y), onF = s.kind!=='inter' || true;
+    const x0 = s.kind==='yint' ? s.x - span*.3 : s.x - span*.28;
+    if (onF) travel(f, x0, s.x - (s.kind==='hole' ? span*.004 : 0), Math.min(1,u*1.3));
+    if (u > .7) {
+      const v = Math.min(1,(u-.7)/.3);
+      if (s.kind!=='root') guides(X, Y, Math.max(0,Math.min(w,ox)), Math.max(0,Math.min(h,oy)), v);
+      if (s.kind==='max' || s.kind==='min') { ctx.save(); ctx.strokeStyle = C.d; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(X-50*v,Y); ctx.lineTo(X+50*v,Y); ctx.stroke(); ctx.restore(); }
+      const col = s.kind==='yint' ? C.gold : s.kind==='root' ? C.f : s.kind==='inter' ? C.violet : s.kind==='hole' ? C.f : C.res;
+      pulse(X, Y, col, now); dot(s.x, s.y, col, s.kind==='hole');
+      callout(X, Y, '('+fmtTracer(s.x)+', '+fmtTracer(s.y)+')', col);
+    }
+  }
+  if (s.cat==='asym') {
+    asymLine(s, ease(Math.min(1,u*1.4)));
+    if (u > .35) {
+      const v = Math.min(1,(u-.35)/.65);
+      if (s.kind==='V') { travel(f, s.c - span*.3, s.c - span*.012, v); }
+      else { const dir = s.side < 0 ? -1 : 1, c0 = state.view.cx; travel(f, c0, c0 + dir*span*.49, v); }
+    }
+  }
 }
 $('animBtn').addEventListener('click', startAnim);
 $('animCap').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.a==='next') nextStep(); else if (b.dataset.a==='again') startAnim(); else stopAnim();
+  const b = e.target.closest('button'), a = state.anim; if (!b || !a) return;
+  const act = b.dataset.a;
+  if (act==='next') goStep(Math.min(a.i+1, a.steps.length-1));
+  else if (act==='prev') goStep(Math.max(0, a.i-1));
+  else if (act==='pause') { a.paused = !a.paused; renderCap(); schedule(); }
+  else if (act==='again') goStep(0);
+  else stopAnim();
 });
 
 function syncDrawBtns(){ const on = state.mode==='draw', n = state.drawings.length; $('finishDraw').hidden = !on; $('finishDraw').disabled = !n; $('undoStroke').hidden = !on || !n; }

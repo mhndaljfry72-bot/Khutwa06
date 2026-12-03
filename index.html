@@ -249,7 +249,13 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
   .geometry{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px){
-  .input-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+  .input-grid{display:flex;flex-direction:column;gap:0}
+  .col-a,.col-b{display:contents}
+  .input-grid>*,.col-a>*,.col-b>*{order:1}
+  .keypad{order:2;margin-top:14px}
+  .col-b .actions{order:3}
+  .m-late{order:4}
+  #historyWrap.m-late[hidden]{display:none}
   .student #greeting{display:none}
   .intro{padding:22px 0 16px}
   .intro-stats{display:none}
@@ -302,18 +308,18 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
     <div class="input-card card">
       <div class="section-heading"><div><span class="number">01</span><h2>اكتب الدالة</h2><button class="help-btn" type="button" data-help="functionInput" aria-label="مساعدة">؟</button></div><button id="hintPill" class="chip" type="button" title="استخدم هذا المثال">جرّب: <bdi dir="ltr">x^2 - 4</bdi></button></div>
       <div class="input-grid">
-        <div>
+        <div class="col-a">
           <label class="field-label" for="fIn">الدالة الأولى <span>استخدم x · يقبل |x| و √ و π</span></label>
           <div class="input-wrap" id="fWrap"><span class="fx" id="fPrefix">f(x) =</span><input id="fIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="x^2 - 4" aria-describedby="err fPreview" enterkeyhint="done"><button class="clear-x" type="button" data-clear="fIn" aria-label="مسح الدالة الأولى">×</button></div>
           <div class="preview" id="fPreview"></div>
           <label class="field-label second-label" for="gIn">الدالة الثانية <span>اختيارية · لعمليات الدوال والتقاطع</span></label>
           <div class="input-wrap g" id="gWrap"><span class="fx">g(x) =</span><input id="gIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" value="" placeholder="x + 2" aria-label="الدالة الثانية (اختيارية)" enterkeyhint="done"><button class="clear-x" type="button" data-clear="gIn" aria-label="مسح الدالة الثانية">×</button></div>
           <p class="error" id="err" role="alert" hidden></p>
-          <div class="sub-title"><span>أمثلة سريعة</span></div>
-          <div class="chips" id="examples"></div>
-          <div id="historyWrap" hidden><div class="sub-title"><span>آخر دوالك</span><button id="clearHistory" class="text-button" type="button">مسح السجل</button></div><div class="chips" id="history"></div></div>
-          <div class="sub-title"><span>اعرض</span><button class="help-btn" type="button" data-help="results" aria-label="مساعدة">؟</button></div>
-          <div class="choices" id="choices" aria-label="اختر خاصية واحدة أو أكثر">
+          <div class="sub-title m-late"><span>أمثلة سريعة</span></div>
+          <div class="chips m-late" id="examples"></div>
+          <div id="historyWrap" class="m-late" hidden><div class="sub-title"><span>آخر دوالك</span><button id="clearHistory" class="text-button" type="button">مسح السجل</button></div><div class="chips" id="history"></div></div>
+          <div class="sub-title m-late"><span>اعرض</span><button class="help-btn" type="button" data-help="results" aria-label="مساعدة">؟</button></div>
+          <div class="choices m-late" id="choices" aria-label="اختر خاصية واحدة أو أكثر">
             <label><input type="checkbox" value="function"><span>هل هي دالة؟</span></label>
             <label><input type="checkbox" value="solve"><span>الحل والخطوات</span></label>
             <label><input type="checkbox" value="intercepts"><span>نقاط التقاطع</span></label>
@@ -327,7 +333,7 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
             <label><input type="checkbox" value="all" id="allChoice" checked><span>كل النتائج</span></label>
           </div>
         </div>
-        <div>
+        <div class="col-b">
           <div class="keypad" aria-label="لوحة مفاتيح رياضية">
             <div class="key-row">
               <button type="button" data-ins="x">x</button><button type="button" data-ins="^2">x<sup>2</sup></button><button type="button" data-ins="^">a<sup>□</sup></button><button type="button" data-ins="(">(</button><button type="button" data-ins=")">)</button><button type="button" class="danger" data-ins="⌫" aria-label="حذف">⌫</button>

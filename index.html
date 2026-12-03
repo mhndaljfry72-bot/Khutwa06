@@ -1617,7 +1617,7 @@ function analyze(){
     $('results').innerHTML = emptyHTML('↗','اكتب دالة أو اختر شكلًا','سيتغير الرسم والشرح مع المحتوى الذي تختاره.');
     $('params').hidden = true; updateLegend(); draw(); return;
   }
-  let f, g = null, which = 'f';
+  let f, g = null, which = 'f', gFail = false;
   usedParams.clear();
   try { f = parse(fs); which = 'g'; if (gs) g = parse(gs); }
   catch (e) {
@@ -1628,10 +1628,10 @@ function analyze(){
       $('results').innerHTML = emptyHTML('✎','راجع كتابة الدالة','لن تظهر نتائج قديمة بعد تغيير الصيغة.');
       $('opsCard').hidden = true; $('fnType').hidden = true; updateLegend(); draw(); return;
     }
-    g = null;
+    g = null; gFail = true;
   }
   renderParams();
-  if (which!=='g' || !$('err').textContent.startsWith('الدالة الثانية')) setError('');
+  if (!gFail) setError('');
   state.f = f; state.g = g;
   if (!g) state.op = '';
   $('fPreview').innerHTML = `تُقرأ: ${M((state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(f))}`; $('gPreview').innerHTML = g ? `تُقرأ: ${M('g(x) = '+pretty(g))}` : '';

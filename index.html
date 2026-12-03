@@ -137,6 +137,13 @@ h1 em{font-style:normal;color:var(--green)}
 .input-wrap{display:flex;align-items:center;direction:ltr;border:1.5px solid var(--line-2);border-radius:14px;background:var(--card-2);transition:border-color .15s,box-shadow .15s;overflow:hidden}
 .input-wrap:focus-within{border-color:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 14%,transparent)}
 .input-wrap.bad{border-color:var(--danger)}
+.input-wrap{position:relative}
+.in-pretty{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 8px 0 6px;font-size:18px;font-family:'Alexandria',Consolas,monospace;background:var(--card-2);pointer-events:none;white-space:nowrap;overflow:hidden;direction:ltr}
+.in-pretty[hidden]{display:none}
+.graph-card.draw-full{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;box-shadow:none}
+.graph-card.draw-full .graph-box{flex:1;min-height:0}
+.graph-card.draw-full .graph-meta,.graph-card.draw-full .graph-footer,.graph-card.draw-full #numsBtn,.graph-card.draw-full #derivBtn,.graph-card.draw-full #pngBtn{display:none}
+body.no-scroll{overflow:hidden}
 .fx{padding:0 4px 0 14px;color:var(--orange);font-weight:600;font-size:16px;white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-style:italic}
 .input-wrap.g .fx{color:#5f8a57}
 .input-wrap input{flex:1;min-width:0;border:0;background:transparent;padding:13px 8px 13px 6px;font-size:18px;outline:none;font-family:'Alexandria',Consolas,monospace;letter-spacing:.01em}
@@ -1769,7 +1776,7 @@ function finishHand(){
   const path = strokes.flat();
   if (path.length < 5) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحنى أطول على المحاور'; draw(); return; }
   state.drawings = strokes; state.freehand = null; canvas.classList.remove('drawing');
-  $('finishDraw').hidden = true; $('undoStroke').hidden = true;
+  $('finishDraw').hidden = true; $('undoStroke').hidden = true; setDrawFull(false);
   const xs = path.map(q => q[0]); state.fitRange = [Math.min(...xs), Math.max(...xs)];
   if (verticalTest(state.drawings)) {
     const fits = [1,2,3].map(d => fitPoly(path,d)).filter(Boolean);
@@ -2110,6 +2117,18 @@ function keypad(cmd){
   try { inp.setSelectionRange(s,s); } catch {}
   scheduleAnalyze();
 }
+function prettyInput(inp){
+  const wrap = inp.parentElement; let ov = wrap.querySelector('.in-pretty');
+  if (!ov) { ov = document.createElement('div'); ov.className = 'in-pretty'; ov.setAttribute('aria-hidden','true'); wrap.appendChild(ov); }
+  const v = inp.value, hasRad = /√|sqrt|root\(/.test(v);
+  if (!hasRad || document.activeElement===inp) { ov.hidden = true; inp.style.color = ''; return; }
+  let t; try { t = pretty(parse(v)); } catch (e) { t = v.replace(/sqrt\(/g,'√('); }
+  ov.innerHTML = radHTML(esc(t)); ov.style.left = inp.offsetLeft+'px'; ov.style.width = inp.offsetWidth+'px'; ov.hidden = false;
+}
+const syncPretty = () => { prettyInput(fIn); prettyInput(gIn); };
+[fIn, gIn].forEach(i => { i.addEventListener('focus', syncPretty); i.addEventListener('blur', syncPretty); i.addEventListener('input', syncPretty); });
+{ let last = ''; setInterval(() => { const k = fIn.value+'\u0000'+gIn.value+(document.activeElement===fIn||document.activeElement===gIn); if (k!==last) { last = k; syncPretty(); } }, 250); }
+addEventListener('resize', syncPretty);
 document.querySelectorAll('[data-rad]').forEach(b => { b.innerHTML = radHTML(esc(b.dataset.rad)); });
 document.querySelectorAll('[data-ins]').forEach(b => {
   b.addEventListener('pointerdown', e => e.preventDefault());
@@ -2125,7 +2144,7 @@ $('hintPill').addEventListener('click', () => useExpr('x^2 - 4'));
 function toEquation(clearInputs){
   const wasOther = state.mode!=='equation';
   state.mode = 'equation'; state.drawings = []; state.freehand = null; state.shapes = []; state.generated = false; state.fitRange = null;
-  $('finishDraw').hidden = true; $('undoStroke').hidden = true;
+  $('finishDraw').hidden = true; $('undoStroke').hidden = true; setDrawFull(false);
   $('fPrefix').textContent = 'f(x) ='; fIn.placeholder = '';
   canvas.classList.remove('drawing');
   $('drawBtn').hidden = false; $('drawBtn').innerHTML = 'ارسم بيدك <span aria-hidden="true">✎</span>'; $('backBtn').hidden = true;
@@ -2136,15 +2155,24 @@ function toEquation(clearInputs){
 }
 $('backBtn').addEventListener('click', () => { toEquation(true); resetView(); analyze(); fIn.focus(); });
 $('drawBtn').addEventListener('click', () => {
-  toEquation(true); state.mode = 'draw'; canvas.classList.add('drawing');
+  toEquation(true); setDrawFull(true); state.mode = 'draw'; canvas.classList.add('drawing');
   $('drawBtn').hidden = true; $('backBtn').hidden = false;
   $('graphHint').textContent = 'ارسم بحرية بعدة خطوط كما تريد، ثم اضغط «انتهيت ✓» لتظهر المعادلة';
   $('results').innerHTML = emptyHTML('✎','ارسم منحناك ثم اضغط «انتهيت»','ارسم على مهلك وبأكثر من خط، وتراجع عن آخر خط إن أخطأت. عند الضغط على «انتهيت ✓»: إن اجتاز الرسم اختبار الخط الرأسي سأقدّر معادلته (خطية أو تربيعية أو تكعيبية) في الجزء الذي رسمته فقط، وإلا سأعامله كعلاقة.');
   $('fnType').hidden = true; $('opsCard').hidden = true;
   state.A = null; state.f = null; state.g = null; resetView(); updateLegend();
   $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'ارسم منحناك على المحاور'; syncDrawBtns(); $('graphStatus').textContent = 'وضع الرسم الحر · ارسم ثم اضغط «انتهيت ✓»';
-  canvas.scrollIntoView({behavior:'smooth', block:'center'});
 });
+let drawScrollY = 0;
+function setDrawFull(on){
+  const card = document.querySelector('.graph-card'), was = card.classList.contains('draw-full');
+  if (on === was) return;
+  const anchor = () => document.querySelector('.graph-actions').getBoundingClientRect().top;
+  if (on) drawScrollY = anchor();
+  card.classList.toggle('draw-full', on); document.body.classList.toggle('no-scroll', on);
+  if (!on) { const back = () => scrollTo(0, scrollY + anchor() - drawScrollY); back(); requestAnimationFrame(back); setTimeout(back, 120); }
+}
+document.addEventListener('keydown', e => { if (e.key==='Escape' && document.querySelector('.graph-card.draw-full')) { toEquation(true); resetView(); analyze(); } });
 function syncDrawBtns(){ const on = state.mode==='draw', n = state.drawings.length; $('finishDraw').hidden = !on; $('finishDraw').disabled = !n; $('undoStroke').hidden = !on || !n; }
 $('finishDraw').addEventListener('click', () => { if (state.mode==='draw') finishHand(); });
 $('undoStroke').addEventListener('click', () => { if (state.mode!=='draw') return; state.drawings.pop(); syncDrawBtns(); if (!state.drawings.length) $('graphEmpty').hidden = false; draw(); });

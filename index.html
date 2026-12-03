@@ -140,9 +140,10 @@ h1 em{font-style:normal;color:var(--green)}
 .input-wrap{position:relative}
 .in-pretty{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 8px 0 6px;font-size:18px;font-family:'Alexandria',Consolas,monospace;background:var(--card-2);pointer-events:none;white-space:nowrap;overflow:hidden;direction:ltr}
 .in-pretty[hidden]{display:none}
-.graph-card.draw-full{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;box-shadow:none}
-.graph-card.draw-full .graph-box{flex:1;min-height:0}
-.graph-card.draw-full .graph-meta,.graph-card.draw-full .graph-footer,.graph-card.draw-full #numsBtn,.graph-card.draw-full #derivBtn,.graph-card.draw-full #pngBtn{display:none}
+.graph-card.g-full{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:hidden;box-shadow:none}
+.graph-card.g-full .graph-box{flex:1;min-height:0}
+.graph-card.g-full .graph-meta,.graph-card.g-full .graph-footer{display:none}
+.graph-card.draw-full .params,.graph-card.draw-full #animBtn,.graph-card.draw-full #fullBtn,.graph-card.draw-full #numsBtn,.graph-card.draw-full #derivBtn,.graph-card.draw-full #pngBtn{display:none}
 body.no-scroll{overflow:hidden}
 .fx{padding:0 4px 0 14px;color:var(--orange);font-weight:600;font-size:16px;white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-style:italic}
 .input-wrap.g .fx{color:#5f8a57}
@@ -186,6 +187,21 @@ body.no-scroll{overflow:hidden}
 
 /* ---------- graph ---------- */
 .graph-tools{display:flex;gap:6px;flex-wrap:wrap}
+.params{display:grid;gap:8px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card-2)}
+.params[hidden]{display:none}
+.params .p-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.params .p-head b{color:var(--ink);font-size:13px}
+.params label{display:grid;grid-template-columns:1.6em 1fr 3.4em;align-items:center;gap:10px;direction:ltr}
+.params label i{font:italic 600 17px Georgia,serif;color:var(--orange);text-align:center}
+.params input[type=range]{width:100%;accent-color:var(--green);height:28px}
+.params output{font-size:14px;text-align:center;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;padding:2px 0;background:var(--card)}
+.anim-cap{margin-top:10px;display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line-2);box-shadow:0 8px 24px #0002;font-size:14px;line-height:1.7;direction:rtl}
+.anim-cap[hidden]{display:none}
+.anim-cap .n{flex:none;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--green);color:var(--on-green);font-size:12px;font-weight:700}
+.anim-cap .t{flex:1;min-width:0}
+.anim-cap bdi.m{white-space:nowrap}
+.anim-cap button{flex:none;border:1px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:8px;font-size:12px;padding:3px 9px}
+.anim-cap .dots{display:flex;gap:4px;margin-top:4px}.anim-cap .dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}.anim-cap .dots i.on{background:var(--green)}
 .graph-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px;direction:ltr}
@@ -311,6 +327,9 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
   .input-card,.graph-card,.results-card,.ops-card{padding:16px}
   .graph-box{min-height:min(78vw,420px)}
   .graph-hint{display:none}
+  .section-heading .graph-tools{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;width:100%}
+  .graph-tools .icon-btn{min-width:0;width:100%;height:36px;padding:0;font-size:13px}
+  .graph-tools .icon-btn .lbl{display:none}
   .graph-tools .lbl{display:none}
   .op-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
   .results{grid-template-columns:minmax(0,1fr)}
@@ -431,6 +450,8 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
       <div class="section-heading"><div><span class="number">02</span><h2>الرسم البياني</h2><button class="help-btn" type="button" data-help="graph" aria-label="مساعدة">؟</button></div>
         <div class="graph-tools">
           <button id="derivBtn" class="icon-btn" type="button" dir="ltr" aria-pressed="false" title="إظهار منحنى المشتقة f′">f′</button>
+          <button id="animBtn" class="icon-btn" type="button" title="رسم متحرك وشرح خطوة بخطوة">▶ <span class="lbl">اشرح</span></button>
+          <button id="fullBtn" class="icon-btn" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
           <button id="numsBtn" class="icon-btn" type="button" aria-pressed="false" title="إظهار كل الأرقام على المحاور" aria-label="إظهار كل الأرقام على المحاور">123</button>
           <button id="zoomIn" class="icon-btn" type="button" title="تكبير" aria-label="تكبير">+</button>
           <button id="zoomOut" class="icon-btn" type="button" title="تصغير" aria-label="تصغير">−</button>
@@ -441,8 +462,10 @@ dialog::backdrop{background:#1a1d1666;backdrop-filter:blur(3px)}
       </div>
       <div class="graph-meta"><div class="legend" id="legend"></div><span class="graph-hint" id="graphHint">اسحب لتحريك المحاور · عجلة الفأرة أو إصبعان للتقريب · مرّر المؤشر لقراءة النقاط</span></div>
       <div class="graph-box" data-help="graph"><canvas id="graph" dir="ltr" role="img" aria-label="رسم الدالة على المحورين السيني والصادي"></canvas><div class="graph-empty" id="graphEmpty" hidden>اكتب دالة صالحة لعرض رسمها</div><div class="coord" id="coord" hidden></div></div>
+      <div class="anim-cap" id="animCap" hidden></div>
+      <div class="params" id="params" hidden></div>
       <div class="graph-footer"><span id="graphStatus">المحور الأفقي: x · المحور الرأسي: y</span><span class="live"><span class="dot"></span>مباشر</span></div>
-      <div class="graph-actions"><button id="drawBtn" class="primary-button" type="button">ارسم بيدك <span aria-hidden="true">✎</span></button><button id="finishDraw" class="primary-button" type="button" hidden>انتهيت ✓</button><button id="undoStroke" class="secondary-button" type="button" hidden>تراجع ↶</button><button id="backBtn" class="secondary-button" type="button" hidden>اكتب دالة جديدة</button></div>
+      <div class="graph-actions"><button id="drawBtn" class="primary-button" type="button">ارسم بيدك <span aria-hidden="true">✎</span></button><button id="finishDraw" class="primary-button" type="button" hidden>انتهيت ✓</button><button id="undoStroke" class="secondary-button" type="button" hidden>تراجع ↶</button><button id="backBtn" class="secondary-button" type="button" hidden>اكتب دالة جديدة</button><button id="closeFull" class="secondary-button" type="button" hidden>إغلاق ملء الشاشة ✕</button></div>
     </div>
 
     <!-- 03 results -->
@@ -576,7 +599,8 @@ function golden(g, a, b, iters=80){
    1. Parser
    ===================================================================== */
 const FNS = ['asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','cot','sec','csc','sqrt','cbrt','root','abs','exp','ln','log'];
-const NAMES = [...FNS,'pi','x','t','e'].sort((a,b)=>b.length-a.length);
+const PARAMS = ['a','b','c','d','h','k','m','n'], usedParams = new Set();
+const NAMES = [...FNS,'pi','x','t','e',...PARAMS].sort((a,b)=>b.length-a.length);
 function normalize(src){
   let s = String(src ?? '');
   s = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',');
@@ -603,6 +627,7 @@ function tokenize(src){
       if (name==='x'||name==='t') push({t:'var'});
       else if (name==='pi') push({t:'const',v:Math.PI,name:'π'});
       else if (name==='e') push({t:'const',v:Math.E,name:'e'});
+      else if (PARAMS.includes(name)) { usedParams.add(name); push({t:'num',v:paramVal(name)}); }
       else push({t:'fn',v:name});
       i += name.length; continue;
     }
@@ -1550,6 +1575,7 @@ function setError(msg, field){
   $('gWrap').classList.toggle('bad', !!msg && field==='g');
 }
 function analyze(){
+  if (state.anim) stopAnim();
   if (state.mode==='shapes' || state.mode==='handRelation') { renderRelation(); draw(); return; }
   const fs = fIn.value.trim(), gs = gIn.value.trim();
   if (!fs) {
@@ -1558,9 +1584,10 @@ function analyze(){
     $('graphEmpty').hidden = false; $('graphEmpty').textContent = state.mode==='draw' ? 'ارسم منحنى واحدًا على المحاور' : 'اكتب دالة لعرض رسمها';
     $('opsCard').hidden = true; $('fnType').hidden = true;
     $('results').innerHTML = emptyHTML('↗','اكتب دالة أو اختر شكلًا','سيتغير الرسم والشرح مع المحتوى الذي تختاره.');
-    updateLegend(); draw(); return;
+    $('params').hidden = true; updateLegend(); draw(); return;
   }
   let f, g = null, which = 'f';
+  usedParams.clear();
   try { f = parse(fs); which = 'g'; if (gs) g = parse(gs); }
   catch (e) {
     setError(e.user ? (which==='g' ? 'الدالة الثانية: ' : '') + e.message : 'تعذّر تحليل الدالة.', which);
@@ -1572,6 +1599,7 @@ function analyze(){
     }
     g = null;
   }
+  renderParams();
   if (which!=='g' || !$('err').textContent.startsWith('الدالة الثانية')) setError('');
   state.f = f; state.g = g;
   if (!g) state.op = '';
@@ -1865,15 +1893,19 @@ function draw(){
   if ((state.mode==='equation'||state.mode==='handFit') && state.A) {
     const A = state.A;
     // asymptotes
+    if (vis('asym')) {
     ctx.save(); ctx.setLineDash([6,5]); ctx.lineWidth = 1.2; ctx.strokeStyle = C.violet; ctx.globalAlpha = .75; ctx.beginPath();
     for (const c of A.asym.V) { const X = sx(c); ctx.moveTo(X,0); ctx.lineTo(X,h); }
     if (A.asym.per.length) for (const z of A.dom.cuts) { if (z<xmin||z>xmax) continue; const X = sx(z); ctx.moveTo(X,0); ctx.lineTo(X,h); }
     for (const H_ of A.asym.H) { const Y = sy(H_.y); const x0 = H_.both||H_.side<0 ? 0 : Math.max(0,ox), x1 = H_.both||H_.side>0 ? w : Math.min(w,ox); ctx.moveTo(x0,Y); ctx.lineTo(x1,Y); }
     for (const O of A.asym.O) { ctx.moveTo(0,sy(O.m*xmin+O.b)); ctx.lineTo(w,sy(O.m*xmax+O.b)); }
     ctx.stroke(); ctx.restore();
+    }
+    const clipA = state.anim && state.anim.i===0; if (clipA) { ctx.save(); ctx.beginPath(); ctx.rect(0,0,w*state.anim.p,h); ctx.clip(); }
     if (state.op) { plot(fnOf(state.f), C.f, 1.6, [], .45); if (state.g) plot(fnOf(state.g), C.g, 1.6, [], .45); plot(A.f, C.res, 3); }
     else { plot(state.mode==='handFit' && state.fitRange ? inRange(A.f) : A.f, C.f, 3); if (state.g) plot(fnOf(state.g), C.g, 2.4); }
     if (state.showDeriv && A.deriv) plot(A.deriv.fp, C.d, 2, [7,5]);
+    if (clipA) ctx.restore();
     if (state.mode==='handFit') state.drawings.forEach(p => drawPath(p, C.f, .35));
     // markers
     const mk = markers();
@@ -1894,8 +1926,7 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
     if (Math.abs(m.y) > 1e-9) ys.push(m.y);
     if (Math.abs(m.x) > 1e-9 && Math.abs(m.y) > 1e-9) guides.push(m);
   }
-  for (const c of A.asym.V) xs.push(c);
-  for (const H_ of A.asym.H) if (Math.abs(H_.y) > 1e-9) ys.push(H_.y);
+  if (vis('asym')) { for (const c of A.asym.V) xs.push(c); for (const H_ of A.asym.H) if (Math.abs(H_.y) > 1e-9) ys.push(H_.y); }
   const lab = v => fmt(clean(v, 1e-9)).replace('−','-');
   const uniq = (vals, lo, hi) => { const o = []; for (const t of vals.filter(t => Number.isFinite(t) && t >= lo && t <= hi).sort((a,b) => Math.abs(a)-Math.abs(b))) if (o.every(u => Math.abs(u-t) > 1e-9)) o.push(t); return o; };
   const kx = uniq(xs, xmin, xmax), ky = uniq(ys, ymin, ymax);
@@ -1937,12 +1968,15 @@ function drawKeyAxes(w, h, ox, oy, lx, ly, xmin, xmax, ymin, ymax){
   }
 }
 function fmtTick(v, step){ const d = Math.max(0, -Math.floor(Math.log10(step)+1e-9)); const s = Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v) ? v.toExponential(0) : v.toFixed(Math.min(d,6)); return s.replace(/^-/,'−'); }
+const MCAT = {'جذر':'roots','مقطع y':'yint','قيمة عظمى':'ext','قيمة صغرى':'ext','ثغرة':'holes','تقاطع f و g':'inter'};
+const vis = cat => !state.anim || state.anim.shown.has(cat);
 function inRange(f){ const [a,b] = state.fitRange, pad = (b-a)*.02; return x => (x < a-pad || x > b+pad) ? NaN : f(x); }
 function markers(){
   const A = state.A, out = [];
   if (!A) return out;
-  if (state.mode==='handFit' && state.fitRange) { const [a,b] = state.fitRange, pad = (b-a)*.02; return markersAll().filter(m => m.x >= a-pad && m.x <= b+pad); }
-  return markersAll();
+  if (state.mode==='handFit' && state.fitRange) { const [a,b] = state.fitRange, pad = (b-a)*.02; const r = markersAll().filter(m => m.x >= a-pad && m.x <= b+pad); return state.anim ? r.filter(m => vis(MCAT[m.label] || 'x')) : r; }
+  const all = markersAll();
+  return state.anim ? all.filter(m => vis(MCAT[m.label] || 'x')) : all;
 }
 function markersAll(){
   const A = state.A, out = [];
@@ -2135,7 +2169,7 @@ document.querySelectorAll('[data-ins]').forEach(b => {
   b.addEventListener('pointerdown', e => e.preventDefault());
   b.addEventListener('click', () => keypad(b.dataset.ins));
 });
-const EXAMPLES = ['x^2 - 4','x^3 - 3x','(x + 1)/(x - 2)','√(x - 1)','|x - 2| - 1','2sin(x) + 1','ln(x)','e^x - 2','(x^2 - 4)/(x - 2)','x + 1/x'];
+const EXAMPLES = ['x^2 - 4','a(x - h)^2 + k','x^3 - 3x','(x + 1)/(x - 2)','√(x - 1)','|x - 2| - 1','2sin(x) + 1','ln(x)','e^x - 2','(x^2 - 4)/(x - 2)','x + 1/x'];
 $('examples').innerHTML = EXAMPLES.map(x => `<button type="button" class="chip" data-ex="${esc(x)}"><bdi dir="ltr">${radHTML(esc(x))}</bdi></button>`).join('');
 $('examples').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; useExpr(b.dataset.ex); });
 function useExpr(x, g=null){ toEquation(false); fIn.value = x; if (g!==null) gIn.value = g; analyze(); resetView(); fitAfter(); }
@@ -2166,14 +2200,95 @@ $('drawBtn').addEventListener('click', () => {
 });
 let drawScrollY = 0;
 function setDrawFull(on){
-  const card = document.querySelector('.graph-card'), was = card.classList.contains('draw-full');
+  const card = document.querySelector('.graph-card');
+  if (on) { card.classList.add('draw-full'); setGraphFull(true); $('closeFull').hidden = true; }
+  else if (card.classList.contains('draw-full')) setGraphFull(false);
+}
+document.addEventListener('keydown', e => { if (e.key!=='Escape') return; if (document.querySelector('.graph-card.draw-full')) { toEquation(true); resetView(); analyze(); } else if (document.querySelector('.graph-card.g-full')) setGraphFull(false); });
+/* ---- parameters (sliders) ---- */
+const PSTORE = (() => { try { return JSON.parse(localStorage.getItem('khutwa-params')||'{}'); } catch (e) { return {}; } })();
+function paramVal(k){ return Number.isFinite(PSTORE[k]) ? PSTORE[k] : 1; }
+const pfmt = v => (Math.round(v*10)/10).toString().replace('-','−');
+function renderParams(){
+  const box = $('params'), ks = PARAMS.filter(k => usedParams.has(k));
+  if (!ks.length || state.mode!=='equation') { box.hidden = true; box.dataset.ks = ''; return; }
+  box.hidden = false;
+  if (box.dataset.ks === ks.join('')) { ks.forEach(k => { const o = box.querySelector(`output[data-k="${k}"]`); if (o) o.textContent = pfmt(paramVal(k)); }); return; }
+  box.dataset.ks = ks.join('');
+  box.innerHTML = `<div class="p-head"><b>المعاملات</b><span>حرّك المنزلق وشاهد تغيّر الرسم</span><button type="button" class="text-button" id="pReset">إعادة إلى 1</button></div>` +
+    ks.map(k => `<label><i>${k}</i><input type="range" min="-10" max="10" step="0.1" value="${paramVal(k)}" data-k="${k}" aria-label="قيمة ${k}"><output data-k="${k}">${pfmt(paramVal(k))}</output></label>`).join('');
+}
+let pRaf = 0;
+$('params').addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  PSTORE[k] = +e.target.value; try { localStorage.setItem('khutwa-params', JSON.stringify(PSTORE)); } catch (_) {}
+  if (!pRaf) pRaf = requestAnimationFrame(() => { pRaf = 0; stopAnim(); analyze(); });
+});
+$('params').addEventListener('click', e => {
+  if (e.target.id !== 'pReset') return;
+  PARAMS.forEach(k => { PSTORE[k] = 1; }); try { localStorage.setItem('khutwa-params', JSON.stringify(PSTORE)); } catch (_) {}
+  $('params').querySelectorAll('input').forEach(i => { i.value = 1; }); analyze();
+});
+
+/* ---- full screen graph ---- */
+let fullAnchor = 0;
+function setGraphFull(on){
+  const card = document.querySelector('.graph-card'), was = card.classList.contains('g-full');
   if (on === was) return;
   const anchor = () => document.querySelector('.graph-actions').getBoundingClientRect().top;
-  if (on) drawScrollY = anchor();
-  card.classList.toggle('draw-full', on); document.body.classList.toggle('no-scroll', on);
-  if (!on) { const back = () => scrollTo(0, scrollY + anchor() - drawScrollY); back(); requestAnimationFrame(back); setTimeout(back, 120); }
+  if (on) fullAnchor = anchor();
+  card.classList.toggle('g-full', on); document.body.classList.toggle('no-scroll', on);
+  $('closeFull').hidden = !on || state.mode==='draw';
+  if (!on) { card.classList.remove('draw-full'); const back = () => scrollTo(0, scrollY + anchor() - fullAnchor); back(); requestAnimationFrame(back); setTimeout(back, 120); }
 }
-document.addEventListener('keydown', e => { if (e.key==='Escape' && document.querySelector('.graph-card.draw-full')) { toEquation(true); resetView(); analyze(); } });
+$('fullBtn').addEventListener('click', () => setGraphFull(true));
+$('closeFull').addEventListener('click', () => setGraphFull(false));
+
+/* ---- animated step-by-step explanation ---- */
+function stopAnim(){ if (!state.anim) return; clearTimeout(state.anim.timer); cancelAnimationFrame(state.anim.raf); state.anim = null; $('animCap').hidden = true; draw(); }
+function animSteps(){
+  const A = state.A, st = [];
+  st.push({cat:'curve', t:`نرسم المنحنى ${M((state.mode==='handFit'?'f(x) ≈ ':'f(x) = ')+pretty(A.ast))} من اليسار إلى اليمين.`});
+  if (A.dom && A.dom.text) st.push({cat:'dom', t:`النطاق: ${M(A.dom.text)} — القيم التي يمكن أن تأخذها x.`});
+  if (A.yint!==null) st.push({cat:'yint', t:`المقطع الصادي: نعوّض ${M('x = 0')} فنجد النقطة ${M('(0, '+fmtA(A.yint)+')')}.`});
+  if (A.solve.roots.length) st.push({cat:'roots', t:`الجذور: نحل ${M('f(x) = 0')} فيقطع المنحنى محور x عند ${A.solve.roots.slice(0,6).map(r => M('x = '+r.s)).join('، ')}.`});
+  else if (!A.solve.all) st.push({cat:'roots', t:'لا توجد جذور حقيقية؛ المنحنى لا يقطع محور x.'});
+  if (A.deriv && A.deriv.extrema.length) st.push({cat:'ext', t:'نقاط التحوّل: ' + A.deriv.extrema.slice(0,6).map(e => `${e.kind==='max'?'قيمة عظمى':'قيمة صغرى'} عند ${M('('+fmtA(e.x)+', '+fmtA(e.y)+')')}`).join('، ') + '.'});
+  const as = [];
+  A.asym.V.forEach(v => as.push(M('x = '+fmtA(v))));
+  A.asym.H.forEach(H_ => as.push(M('y = '+fmtA(H_.y))));
+  A.asym.O.forEach(O => { const m = clean(O.m,1e-9), b0 = clean(O.b,1e-9); as.push(M('y = '+(m===1?'':m===-1?'-':fmtA(m))+'x'+(b0 ? (b0<0?' - ':' + ')+fmtA(Math.abs(b0)) : ''))); });
+  if (as.length) st.push({cat:'asym', t:`خطوط التقارب (المنقّطة): ${as.join('، ')}.`});
+  if (A.asym.holes.length) st.push({cat:'holes', t:`ثغرة (دائرة مفرغة) عند ${A.asym.holes.map(h_ => M('('+fmtA(h_.x)+', '+fmtA(h_.y)+')')).join('، ')}.`});
+  if (state.inter && state.inter.length && !state.op) st.push({cat:'inter', t:`نقاط تقاطع f و g: ${state.inter.slice(0,4).map(q => M('('+fmtA(q.x)+', '+fmtA(q.y)+')')).join('، ')}.`});
+  return st;
+}
+function showStep(){
+  const a = state.anim, s = a.steps[a.i];
+  a.shown.add(s.cat);
+  $('animCap').hidden = false;
+  $('animCap').innerHTML = `<span class="n">${a.i+1}</span><div class="t">${s.t}<div class="dots">${a.steps.map((_,j) => `<i class="${j<=a.i?'on':''}"></i>`).join('')}</div></div>` +
+    (a.i < a.steps.length-1 ? `<button type="button" data-a="next">التالي ›</button>` : `<button type="button" data-a="again">↻ إعادة</button>`) + `<button type="button" data-a="stop" aria-label="إيقاف">✕</button>`;
+  draw();
+  if (a.i===0) {
+    const t0 = performance.now();
+    const tick = now => { if (state.anim !== a) return; a.p = Math.min(1, (now-t0)/1400); draw(); if (a.p < 1) a.raf = requestAnimationFrame(tick); else a.timer = setTimeout(nextStep, 1200); };
+    a.p = 0; a.raf = requestAnimationFrame(tick);
+  } else if (a.i < a.steps.length-1) a.timer = setTimeout(nextStep, 3200);
+}
+function nextStep(){ const a = state.anim; if (!a) return; clearTimeout(a.timer); cancelAnimationFrame(a.raf); if (a.i===0) a.p = 1; if (a.i < a.steps.length-1) { a.i++; showStep(); } }
+function startAnim(){
+  if (!state.A || !(state.mode==='equation'||state.mode==='handFit')) { $('graphEmpty').hidden = false; $('graphEmpty').textContent = 'اكتب دالة أولًا ثم اضغط «اشرح»'; return; }
+  stopAnim(); state.tracer = null;
+  state.anim = {steps: animSteps(), i:0, p:0, shown:new Set()};
+  showStep();
+}
+$('animBtn').addEventListener('click', startAnim);
+$('animCap').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a==='next') nextStep(); else if (b.dataset.a==='again') startAnim(); else stopAnim();
+});
+
 function syncDrawBtns(){ const on = state.mode==='draw', n = state.drawings.length; $('finishDraw').hidden = !on; $('finishDraw').disabled = !n; $('undoStroke').hidden = !on || !n; }
 $('finishDraw').addEventListener('click', () => { if (state.mode==='draw') finishHand(); });
 $('undoStroke').addEventListener('click', () => { if (state.mode!=='draw') return; state.drawings.pop(); syncDrawBtns(); if (!state.drawings.length) $('graphEmpty').hidden = false; draw(); });
